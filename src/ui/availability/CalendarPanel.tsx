@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Block, DateAddon, GroupEvent } from '../../data'
-import { freeIntervals, localMinutesToDate, type WeeklyRange } from '../../engine'
+import { MINUTES_PER_DAY, freeIntervals, localMinutesToDate, sliceByDay, startOfDay, toLocalMinutes, weekStart, type WeeklyRange } from '../../engine'
 import { eventHeading } from '../events/eventTime'
-import { WEEKDAY_NAMES, formatClock } from '../format'
-import { type BusyItem, blockItems, eventItems, sliceForDay, sliceIntervals, weekStart } from './calendar'
+import { WEEKDAY_NAMES, formatClock, hourLabel, pct } from '../format'
+import { type BusyItem, blockItems, eventItems, toEngineBlock } from './calendar'
 
 interface Props {
   weekly: WeeklyRange[]
@@ -15,9 +15,6 @@ interface Props {
 
 const WIDE = '(min-width: 64rem)'
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
-const hourLabel = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' })
-const pct = (m: number) => `${(m / 1440) * 100}%`
-const clock = (m: number) => formatClock(m === 1440 ? 1440 : m)
 
 function useWide() {
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
@@ -47,10 +44,11 @@ function lanes(items: { start: number; end: number }[]): { lane: number; count: 
 export function CalendarPanel({ weekly, addons, blocks, events, groupNames }: Props) {
   const wide = useWide()
   const [offset, setOffset] = useState(0)
-  const start = weekStart(new Date(), offset)
-  const end = start + 7 * 1440
-  const todayStart = weekStart(new Date(), 0) + ((new Date().getDay() + 6) % 7) * 1440
-  const [selected, setSelected] = useState((new Date().getDay() + 6) % 7) // 0 = Monday
+  const now = toLocalMinutes(new Date())
+  const start = weekStart(now, offset)
+  const end = start + 7 * MINUTES_PER_DAY
+  const todayStart = startOfDay(now)
+  const [selected, setSelected] = useState((todayStart - weekStart(now)) / MINUTES_PER_DAY) // 0 = Monday
 
   const { free, busy } = useMemo(() => {
     const bs = blockItems(blocks, start, end)
@@ -59,11 +57,7 @@ export function CalendarPanel({ weekly, addons, blocks, events, groupNames }: Pr
       {
         weeklyRanges: weekly,
         dateAddons: addons.map((a) => ({ start: a.starts_at, end: a.ends_at })),
-        blocks: blocks.map((b) =>
-          b.kind === 'once'
-            ? { kind: 'once' as const, label: b.label, start: b.starts_at, end: b.ends_at }
-            : { kind: 'weekly' as const, label: b.label, weekdays: b.weekdays, startMinute: b.start_minute, durationMinutes: b.duration_minutes },
-        ),
+        blocks: blocks.map(toEngineBlock),
         events: events.map((e) => ({ id: e.id, start: e.starts_at, end: e.ends_at })),
       },
       { start, end },
@@ -73,7 +67,7 @@ export function CalendarPanel({ weekly, addons, blocks, events, groupNames }: Pr
 
   const dayIndexes = wide ? [0, 1, 2, 3, 4, 5, 6] : [selected]
   const dayName = (i: number) => WEEKDAY_NAMES[(i + 1) % 7]
-  const dayDate = (i: number) => localMinutesToDate(start + i * 1440).toLocaleDateString([], { day: 'numeric', month: 'short' })
+  const dayDate = (i: number) => localMinutesToDate(start + i * MINUTES_PER_DAY).toLocaleDateString([], { day: 'numeric', month: 'short' })
   const weekLabel = `${dayDate(0)} to ${dayDate(6)}`
 
   return (
@@ -117,12 +111,9 @@ export function CalendarPanel({ weekly, addons, blocks, events, groupNames }: Pr
           </div>
         </div>
         {dayIndexes.map((i) => {
-          const dayStart = start + i * 1440
-          const freeSlices = sliceIntervals(free, dayStart)
-          const busySlices = busy.flatMap((b) => {
-            const s = sliceForDay(b.start, b.end, dayStart)
-            return s ? [{ item: b, ...s }] : []
-          })
+          const dayStart = start + i * MINUTES_PER_DAY
+          const freeSlices = sliceByDay(free, dayStart)
+          const busySlices = sliceByDay(busy, dayStart)
           const lay = lanes(busySlices)
           const isToday = dayStart === todayStart
           return (
@@ -144,7 +135,7 @@ export function CalendarPanel({ weekly, addons, blocks, events, groupNames }: Pr
                 ))}
                 {busySlices.map((s, k) => {
                   const { lane, count } = lay[k]
-                  const text = `${s.item.label}${s.item.detail ? ` (${s.item.detail})` : ''}, ${clock(s.start)} to ${clock(s.end)}`
+                  const text = `${s.item.label}${s.item.detail ? ` (${s.item.detail})` : ''}, ${formatClock(s.start)} to ${formatClock(s.end)}`
                   return (
                     <div
                       key={`${s.item.key}-${k}`}
@@ -167,13 +158,13 @@ export function CalendarPanel({ weekly, addons, blocks, events, groupNames }: Pr
                 {freeSlices.length === 0 && busySlices.length === 0 && <li className="muted">Nothing here.</li>}
                 {freeSlices.map((s, k) => (
                   <li key={`f${k}`}>
-                    <strong>Free</strong> {clock(s.start)} to {clock(s.end)}
+                    <strong>Free</strong> {formatClock(s.start)} to {formatClock(s.end)}
                   </li>
                 ))}
                 {busySlices.map((s, k) => (
                   <li key={`b${k}`}>
                     <strong>{s.item.kind === 'event' ? 'Event' : 'Blocked'}</strong> {s.item.label}
-                    {s.item.detail ? ` (${s.item.detail})` : ''}, {clock(s.start)} to {clock(s.end)}
+                    {s.item.detail ? ` (${s.item.detail})` : ''}, {formatClock(s.start)} to {formatClock(s.end)}
                   </li>
                 ))}
               </ul>

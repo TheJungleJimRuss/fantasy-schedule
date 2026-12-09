@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { signOut } from '../data'
 import { useAuth } from '../ui/AuthContext'
+import { errText } from '../ui/errors'
 
 export function DisplayNameScreen() {
   const { saveDisplayName } = useAuth()
@@ -15,7 +16,7 @@ export function DisplayNameScreen() {
     try {
       await saveDisplayName(name)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save your name.')
+      setError(errText(err, 'Could not save your name.'))
       setBusy(false)
     }
   }

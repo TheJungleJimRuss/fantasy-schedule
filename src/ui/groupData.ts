@@ -12,7 +12,7 @@ import {
   type Group,
   type GroupEvent,
 } from '../data'
-import { fromLocalMinutes, toLocalMinutes, type Block as EngineBlock, type Member } from '../engine'
+import { MINUTES_PER_DAY, fromLocalMinutes, toLocalMinutes, type Block as EngineBlock, type Member } from '../engine'
 
 export const WEEKS_AHEAD = 4
 
@@ -82,7 +82,7 @@ export async function loadGroupSnapshot(groupId: string, userId: string): Promis
   if (!group) return null
 
   const start = toLocalMinutes(new Date())
-  const range = { start, end: start + WEEKS_AHEAD * 7 * 1440 }
+  const range = { start, end: start + WEEKS_AHEAD * 7 * MINUTES_PER_DAY }
   const startStr = fromLocalMinutes(range.start)
   const endStr = fromLocalMinutes(range.end)
 

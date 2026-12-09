@@ -17,9 +17,6 @@ export async function createGroup(name: string, creatorId: string): Promise<Grou
 export async function updateGroup(id: string, patch: { name?: string; booking_policy?: BookingPolicy }): Promise<Group> {
   return unwrap(await supabase.from('groups').update(patch).eq('id', id).select(GROUP_COLS).single())
 }
-export async function deleteGroup(id: string): Promise<void> {
-  unwrap(await supabase.from('groups').delete().eq('id', id))
-}
 
 export async function listGroupMembers(groupId: string): Promise<GroupMember[]> {
   return unwrap(await supabase.from('group_members').select('*').eq('group_id', groupId))

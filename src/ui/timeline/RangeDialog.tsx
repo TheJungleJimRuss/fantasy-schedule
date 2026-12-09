@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import type { WeeklyRange } from '../../engine'
+import { MINUTES_PER_DAY, durationBetween, endMinuteOf, type WeeklyRange } from '../../engine'
 import { WEEKDAY_NAMES, minuteToTimeInput, timeInputToMinute } from '../format'
-import { Modal } from './Modal'
-import { describeRange, durationOf } from './labels'
+import { Modal } from '../Modal'
+import { describeRange } from './labels'
 
 interface Props {
   weekday: number
@@ -17,10 +17,10 @@ interface Props {
 
 /** Exact-time editor (to the minute) for one range. Used for tap-to-edit and the keyboard "Add range". */
 export function RangeDialog({ weekday, original, busy, error, onSave, onDelete, onClose }: Props) {
-  const tooLong = original !== null && original.durationMinutes > 1440
+  const tooLong = original !== null && original.durationMinutes > MINUTES_PER_DAY
   const [start, setStart] = useState(original ? minuteToTimeInput(original.startMinute) : '18:00')
   const [end, setEnd] = useState(
-    original ? minuteToTimeInput((original.startMinute + original.durationMinutes) % 1440) : '22:00',
+    original ? minuteToTimeInput(endMinuteOf(original.startMinute, original.durationMinutes)) : '22:00',
   )
   const [local, setLocal] = useState<string | null>(null)
   const s = timeInputToMinute(start)
@@ -32,7 +32,7 @@ export function RangeDialog({ weekday, original, busy, error, onSave, onDelete, 
       setLocal('Enter a start and an end time.')
       return
     }
-    onSave({ weekday, startMinute: s, durationMinutes: durationOf(s, e) })
+    onSave({ weekday, startMinute: s, durationMinutes: durationBetween(s, e) })
   }
 
   const title = original ? `Edit ${WEEKDAY_NAMES[weekday]} range` : `Add ${WEEKDAY_NAMES[weekday]} range`

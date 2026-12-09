@@ -1,14 +1,7 @@
-import { toLocalMinutes } from '../../engine'
+import { MINUTES_PER_DAY } from '../../engine'
 
-export const DAY = 1440
 export const BUCKET = 30
-export const SLOTS_PER_DAY = DAY / BUCKET
-
-/** Local minutes of the Monday 00:00 starting the week that contains `date`. */
-export function mondayOf(date: Date): number {
-  const back = (date.getDay() + 6) % 7
-  return toLocalMinutes(new Date(date.getFullYear(), date.getMonth(), date.getDate() - back))
-}
+export const SLOTS_PER_DAY = MINUTES_PER_DAY / BUCKET
 
 /**
  * Slot rows to show: from the first to the last slot where anyone is free in the week, padded by an hour;

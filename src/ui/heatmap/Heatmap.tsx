@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { heatmap, localMinutesToDate, type HeatmapBucket } from '../../engine'
-import { formatClockAt, formatDay } from '../format'
+import { MINUTES_PER_DAY, heatmap, localMinutesToDate, toLocalMinutes, weekStart as weekStartOf, type HeatmapBucket } from '../../engine'
+import { errText } from '../errors'
+import { formatClock, formatDay } from '../format'
 import { loadMembersForRange } from '../groupData'
-import { BUCKET, DAY, SLOTS_PER_DAY, mondayOf, visibleSlots } from './weekMath'
+import { BUCKET, SLOTS_PER_DAY, visibleSlots } from './weekMath'
 
 interface Props {
   groupId: string
@@ -13,10 +14,10 @@ interface Props {
 
 const dayHeader = (start: number) => localMinutesToDate(start).toLocaleDateString([], { weekday: 'short', day: 'numeric' })
 const rangeLabel = (start: number) =>
-  `${localMinutesToDate(start).toLocaleDateString([], { day: 'numeric', month: 'short' })} to ${localMinutesToDate(start + 6 * DAY).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}`
+  `${localMinutesToDate(start).toLocaleDateString([], { day: 'numeric', month: 'short' })} to ${localMinutesToDate(start + 6 * MINUTES_PER_DAY).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}`
 
 export function HeatmapSection({ groupId, names, version }: Props) {
-  const thisWeek = useMemo(() => mondayOf(new Date()), [])
+  const thisWeek = useMemo(() => weekStartOf(toLocalMinutes(new Date())), [])
   const [weekStart, setWeekStart] = useState(thisWeek)
   const [buckets, setBuckets] = useState<HeatmapBucket[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -32,13 +33,13 @@ export function HeatmapSection({ groupId, names, version }: Props) {
   useEffect(() => {
     let cancelled = false
     const ids = idsKey ? idsKey.split(',') : []
-    loadMembersForRange(groupId, ids, { start: weekStart, end: weekStart + 7 * DAY })
+    loadMembersForRange(groupId, ids, { start: weekStart, end: weekStart + 7 * MINUTES_PER_DAY })
       .then((members) => {
         if (cancelled) return
-        setBuckets(heatmap(members, { start: weekStart, end: weekStart + 7 * DAY }, BUCKET))
+        setBuckets(heatmap(members, { start: weekStart, end: weekStart + 7 * MINUTES_PER_DAY }, BUCKET))
         setError(null)
       })
-      .catch((e) => !cancelled && setError(e instanceof Error ? e.message : 'Could not load the heatmap.'))
+      .catch((e) => !cancelled && setError(errText(e, 'Could not load the heatmap.')))
     return () => {
       cancelled = true
     }
@@ -48,7 +49,7 @@ export function HeatmapSection({ groupId, names, version }: Props) {
     setBuckets(null)
     setSelected(null)
     setFocusIdx(null)
-    setWeekStart((w) => w + delta * 7 * DAY)
+    setWeekStart((w) => weekStartOf(w, delta))
   }
 
   // bucket index = day * SLOTS_PER_DAY + slot
@@ -131,15 +132,15 @@ export function HeatmapSection({ groupId, names, version }: Props) {
                 <span className="sr-only">Time</span>
               </span>
               {Array.from({ length: 7 }, (_, d) => (
-                <span role="columnheader" key={d} className="hm-day" aria-label={formatDay(weekStart + d * DAY)}>
-                  {dayHeader(weekStart + d * DAY)}
+                <span role="columnheader" key={d} className="hm-day" aria-label={formatDay(weekStart + d * MINUTES_PER_DAY)}>
+                  {dayHeader(weekStart + d * MINUTES_PER_DAY)}
                 </span>
               ))}
             </div>
             {rows.map((slot) => (
               <div role="row" className="hm-row" key={slot}>
                 <span role="rowheader" className="hm-time">
-                  <span className={slot % 2 === 0 ? undefined : 'sr-only'}>{formatClockAt(weekStart + slot * BUCKET)}</span>
+                  <span className={slot % 2 === 0 ? undefined : 'sr-only'}>{formatClock(weekStart + slot * BUCKET)}</span>
                 </span>
                 {Array.from({ length: 7 }, (_, d) => {
                   const idx = cellIndex(d, slot)
@@ -161,7 +162,7 @@ export function HeatmapSection({ groupId, names, version }: Props) {
                           setFocusIdx(idx)
                         }}
                         onFocus={() => setFocusIdx(idx)}
-                        aria-label={`${formatDay(b.start)}, ${formatClockAt(b.start)} to ${formatClockAt(b.end)}: ${b.freeCount} of ${total} free`}
+                        aria-label={`${formatDay(b.start)}, ${formatClock(b.start)} to ${formatClock(b.end)}: ${b.freeCount} of ${total} free`}
                       >
                         {b.freeCount > 0 ? b.freeCount : ''}
                       </button>
@@ -179,7 +180,7 @@ export function HeatmapSection({ groupId, names, version }: Props) {
           <>
             <p className="hm-panel-time">
               <strong>
-                {formatDay(sel.start)}, {formatClockAt(sel.start)} to {formatClockAt(sel.end)}
+                {formatDay(sel.start)}, {formatClock(sel.start)} to {formatClock(sel.end)}
               </strong>
               <button type="button" className="hm-close" onClick={() => setSelected(null)} aria-label="Clear selection">
                 Close

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { groupWindows, nextWindowsPage, type Interval } from '../../engine'
-import { formatClockAt, formatDay, formatDuration } from '../format'
+import { MINUTES_PER_DAY, groupWindows, nextWindowsPage, sameLocalDay, type Interval } from '../../engine'
+import { errText } from '../errors'
+import { formatClock, formatDay, formatDuration } from '../format'
 import { loadMembersForRange, type GroupSnapshot } from '../groupData'
 
 export const CHUNK_DAYS = 21
@@ -23,11 +24,11 @@ interface PagerState {
 export function WindowsList({ snap, minLength, onBook }: { snap: GroupSnapshot; minLength: number; onBook?: (w: Interval) => void }) {
   const { group, names, range, canBook } = snap
   const ids = names.map((n) => n.id).join(',')
-  const [st, setSt] = useState<PagerState>({ windows: [], nextFrom: range.start, exhausted: false, loading: true, error: null })
+  const [pager, setPager] = useState<PagerState>({ windows: [], nextFrom: range.start, exhausted: false, loading: true, error: null })
   const gen = useRef(0) // bumped on reset; stale responses are ignored
   const busy = useRef(false)
-  const stRef = useRef(st)
-  stRef.current = st
+  const pagerRef = useRef(pager)
+  pagerRef.current = pager
   // Raw free windows per chunk, so changing the slider does not refetch.
   const cache = useRef(new Map<number, Interval[]>())
   const sentinel = useRef<HTMLDivElement>(null)
@@ -37,7 +38,7 @@ export function WindowsList({ snap, minLength, onBook }: { snap: GroupSnapshot; 
       if (busy.current) return
       busy.current = true
       const g = gen.current
-      setSt((s) => ({ ...s, loading: true, error: null }))
+      setPager((s) => ({ ...s, loading: true, error: null }))
       try {
         const page = await nextWindowsPage({
           from,
@@ -55,7 +56,7 @@ export function WindowsList({ snap, minLength, onBook }: { snap: GroupSnapshot; 
           },
         })
         if (g !== gen.current) return
-        setSt((s) => ({
+        setPager((s) => ({
           windows: replace ? page.windows : [...s.windows, ...page.windows],
           nextFrom: page.nextFrom,
           exhausted: page.exhausted,
@@ -64,7 +65,7 @@ export function WindowsList({ snap, minLength, onBook }: { snap: GroupSnapshot; 
         }))
       } catch (e) {
         if (g !== gen.current) return
-        setSt((s) => ({ ...s, loading: false, error: e instanceof Error ? e.message : 'Could not load windows.' }))
+        setPager((s) => ({ ...s, loading: false, error: errText(e, 'Could not load windows.') }))
       } finally {
         busy.current = false
       }
@@ -81,12 +82,12 @@ export function WindowsList({ snap, minLength, onBook }: { snap: GroupSnapshot; 
   useEffect(() => {
     gen.current++
     busy.current = false
-    setSt({ windows: [], nextFrom: range.start, exhausted: false, loading: true, error: null })
+    setPager({ windows: [], nextFrom: range.start, exhausted: false, loading: true, error: null })
     void loadPage(range.start, true)
   }, [snap, loadPage, range.start])
 
   const loadMore = useCallback(() => {
-    const s = stRef.current
+    const s = pagerRef.current
     if (!s.loading && !s.exhausted && !s.error) void loadPage(s.nextFrom, false)
   }, [loadPage])
 
@@ -97,22 +98,22 @@ export function WindowsList({ snap, minLength, onBook }: { snap: GroupSnapshot; 
     const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && loadMore(), { rootMargin: '300px' })
     io.observe(el)
     return () => io.disconnect()
-  }, [loadMore, st.windows.length, st.exhausted, st.loading, st.error])
+  }, [loadMore, pager.windows.length, pager.exhausted, pager.loading, pager.error])
 
-  const months = Math.max(1, Math.round((st.nextFrom - range.start) / 1440 / 30.4))
-  const first = st.windows.length === 0
+  const months = Math.max(1, Math.round((pager.nextFrom - range.start) / MINUTES_PER_DAY / 30.4))
+  const first = pager.windows.length === 0
 
   let status = ''
-  if (st.loading) status = first ? 'Looking for windows…' : 'Loading more windows…'
-  else if (st.exhausted) status = first ? '' : `${st.windows.length} ${st.windows.length === 1 ? 'window' : 'windows'} found.`
-  else status = `${st.windows.length} ${st.windows.length === 1 ? 'window' : 'windows'} so far, through ${formatDay(st.nextFrom - 1)}.`
+  if (pager.loading) status = first ? 'Looking for windows…' : 'Loading more windows…'
+  else if (pager.exhausted) status = first ? '' : `${pager.windows.length} ${pager.windows.length === 1 ? 'window' : 'windows'} found.`
+  else status = `${pager.windows.length} ${pager.windows.length === 1 ? 'window' : 'windows'} so far, through ${formatDay(pager.nextFrom - 1)}.`
 
   return (
     <>
       <p className="muted" role="status">
         {status}
       </p>
-      {first && st.exhausted && !st.loading && (
+      {first && pager.exhausted && !pager.loading && (
         <p>
           No times when everyone is free for at least {formatDuration(minLength)} in the next {months} months. Try a shorter minimum, or ask members to add
           availability.
@@ -120,12 +121,12 @@ export function WindowsList({ snap, minLength, onBook }: { snap: GroupSnapshot; 
       )}
       {!first && (
         <ol className="plain windows" aria-label="Windows when everyone is free">
-          {st.windows.map((w) => (
+          {pager.windows.map((w) => (
             <li key={w.start} className={canBook ? 'window can-book' : 'window'}>
               <strong>{formatDay(w.start)}</strong>
               <span>
-                {formatClockAt(w.start)} to {formatClockAt(w.end)}
-                {Math.floor(w.start / 1440) !== Math.floor((w.end - 1) / 1440) && ` (${formatDay(w.end - 1)})`}
+                {formatClock(w.start)} to {formatClock(w.end)}
+                {!sameLocalDay(w.start, w.end - 1) && ` (${formatDay(w.end - 1)})`}
               </span>
               <span className="muted">{formatDuration(w.end - w.start)}</span>
               {canBook && onBook && (
@@ -133,7 +134,7 @@ export function WindowsList({ snap, minLength, onBook }: { snap: GroupSnapshot; 
                   type="button"
                   className="btn btn-small window-book"
                   onClick={() => onBook(w)}
-                  aria-label={`Book ${formatDay(w.start)}, ${formatClockAt(w.start)} to ${formatClockAt(w.end)}`}
+                  aria-label={`Book ${formatDay(w.start)}, ${formatClock(w.start)} to ${formatClock(w.end)}`}
                 >
                   Book
                 </button>
@@ -142,16 +143,16 @@ export function WindowsList({ snap, minLength, onBook }: { snap: GroupSnapshot; 
           ))}
         </ol>
       )}
-      {st.error && (
+      {pager.error && (
         <p role="alert" className="error">
-          {st.error}
+          {pager.error}
         </p>
       )}
-      {!first && st.exhausted && !st.loading && <p className="muted paging-end">No more windows found in the next {months} months.</p>}
-      {!st.exhausted && (
+      {!first && pager.exhausted && !pager.loading && <p className="muted paging-end">No more windows found in the next {months} months.</p>}
+      {!pager.exhausted && (
         <div ref={sentinel} className="paging-more">
-          <button type="button" className="btn btn-secondary" onClick={st.error ? () => void loadPage(st.nextFrom, first) : loadMore} disabled={st.loading}>
-            {st.error ? 'Try again' : st.loading ? 'Loading…' : 'Load more'}
+          <button type="button" className="btn btn-secondary" onClick={pager.error ? () => void loadPage(pager.nextFrom, first) : loadMore} disabled={pager.loading}>
+            {pager.error ? 'Try again' : pager.loading ? 'Loading…' : 'Load more'}
           </button>
         </div>
       )}

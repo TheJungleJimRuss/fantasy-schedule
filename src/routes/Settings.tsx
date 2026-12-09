@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { signOut } from '../data'
 import { useAuth } from '../ui/AuthContext'
+import { errText } from '../ui/errors'
 
 export function Settings() {
   const { session, profile, saveDisplayName } = useAuth()
@@ -17,7 +18,7 @@ export function Settings() {
       await saveDisplayName(name)
       setMessage({ kind: 'ok', text: 'Saved.' })
     } catch (err) {
-      setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Could not save.' })
+      setMessage({ kind: 'error', text: errText(err, 'Could not save.') })
     } finally {
       setBusy(false)
     }

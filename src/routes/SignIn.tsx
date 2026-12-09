@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { rememberIntendedPath, sendMagicLink } from '../data'
+import { errText } from '../ui/errors'
 
 export function SignIn() {
   const location = useLocation()
@@ -21,7 +22,7 @@ export function SignIn() {
       await sendMagicLink(email.trim())
       setSentTo(email.trim())
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send the link. Try again.')
+      setError(errText(err, 'Could not send the link. Try again.'))
     } finally {
       setBusy(false)
     }

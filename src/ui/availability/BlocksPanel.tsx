@@ -1,20 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { createBlock, deleteBlock, updateBlock, type Block, type GroupEvent } from '../../data'
-import { toLocalMinutes } from '../../engine'
+import { MINUTES_PER_DAY, blockEventOverlaps, durationBetween, endMinuteOf, fromLocalMinutes, toLocalMinutes } from '../../engine'
+import { errText } from '../errors'
 import { eventHeading } from '../events/eventTime'
-import { WEEKDAY_NAMES, WEEK_ORDER, formatClock, minuteToTimeInput, timeInputToMinute } from '../format'
-import { Modal } from '../timeline/Modal'
-import { durationOf } from '../timeline/labels'
-import { describeSpan } from './AddonsPanel'
-import { blockItems } from './calendar'
-
-const errText = (e: unknown) => (e instanceof Error ? e.message : (e as { message?: string })?.message ?? 'Something went wrong.')
+import { WEEKDAY_NAMES, WEEK_ORDER, formatClock, formatSpan, minuteToTimeInput, timeInputToMinute } from '../format'
+import { Modal } from '../Modal'
+import { draftToEngineBlock } from './calendar'
 
 export function describeBlock(b: Block): string {
-  if (b.kind === 'once') return describeSpan(b.starts_at, b.ends_at)
+  if (b.kind === 'once') return formatSpan(b.starts_at, b.ends_at)
   const days = WEEK_ORDER.filter((d) => b.weekdays.includes(d)).map((d) => WEEKDAY_NAMES[d].slice(0, 3))
   const end = b.start_minute + b.duration_minutes
-  return `Every ${days.join(', ')}, ${formatClock(b.start_minute)} to ${formatClock(end)}${end > 1440 ? ' (next day)' : ''}`
+  return `Every ${days.join(', ')}, ${formatClock(b.start_minute)} to ${formatClock(end)}${end > MINUTES_PER_DAY ? ' (next day)' : ''}`
 }
 
 interface Props {
@@ -23,14 +20,6 @@ interface Props {
   /** The user's booked Events, to warn about conflicts. */
   events: GroupEvent[]
   onChanged: () => Promise<void>
-}
-
-/** Concrete busy spans of an unsaved block across the span of the given Events. */
-function blockSpans(fields: Omit<Block, 'id' | 'profile_id'>, events: GroupEvent[]): { start: number; end: number }[] {
-  if (events.length === 0) return []
-  const from = Math.min(...events.map((e) => toLocalMinutes(e.starts_at)))
-  const to = Math.max(...events.map((e) => toLocalMinutes(e.ends_at)))
-  return blockItems([{ id: 'draft', profile_id: '', ...fields } as Block], from, to)
 }
 
 type Draft = { original: Block | null; kind: 'once' | 'weekly' }
@@ -85,11 +74,11 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
   const once = original?.kind === 'once' ? original : null
   const weekly = original?.kind === 'weekly' ? original : null
   const [label, setLabel] = useState(original?.label ?? '')
-  const [from, setFrom] = useState(once ? once.starts_at.slice(0, 16) : '')
-  const [to, setTo] = useState(once ? once.ends_at.slice(0, 16) : '')
+  const [from, setFrom] = useState(once ? fromLocalMinutes(toLocalMinutes(once.starts_at)) : '')
+  const [to, setTo] = useState(once ? fromLocalMinutes(toLocalMinutes(once.ends_at)) : '')
   const [days, setDays] = useState<Set<number>>(new Set(weekly?.weekdays ?? []))
   const [start, setStart] = useState(weekly ? minuteToTimeInput(weekly.start_minute) : '19:00')
-  const [end, setEnd] = useState(weekly ? minuteToTimeInput((weekly.start_minute + weekly.duration_minutes) % 1440) : '21:30')
+  const [end, setEnd] = useState(weekly ? minuteToTimeInput(endMinuteOf(weekly.start_minute, weekly.duration_minutes)) : '21:30')
   const [error, setError] = useState<string | null>(null)
   const [warning, setWarning] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -107,14 +96,11 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
     }
   }
 
-  /** Names a booked Event that the block overlaps (story 41). Weekly blocks are expanded over the Events' span. */
-  function conflict(spans: { start: number; end: number }[]): string | null {
-    const hit = events.find((ev) => {
-      const es = toLocalMinutes(ev.starts_at)
-      const ee = toLocalMinutes(ev.ends_at)
-      return spans.some((sp) => sp.start < ee && sp.end > es)
-    })
-    return hit ? `This overlaps your Event "${eventHeading(hit)}".` : null
+  /** Names an upcoming booked Event that the block overlaps (story 41). Events that have already ended are ignored. */
+  function conflict(fields: Omit<Block, 'id' | 'profile_id'>): string | null {
+    const candidates = events.map((event) => ({ event, start: event.starts_at, end: event.ends_at }))
+    const [hit] = blockEventOverlaps(draftToEngineBlock(fields), candidates, toLocalMinutes(new Date()))
+    return hit ? `This overlaps your Event "${eventHeading(hit.event)}".` : null
   }
 
   function submit(ev: FormEvent) {
@@ -130,9 +116,9 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
       const s = timeInputToMinute(start)
       const e = timeInputToMinute(end)
       if (s === null || e === null) return setError('Enter a start and an end time.')
-      fields = { kind: 'weekly', label: label.trim(), starts_at: null, ends_at: null, weekdays: [...days].sort(), start_minute: s, duration_minutes: durationOf(s, e) }
+      fields = { kind: 'weekly', label: label.trim(), starts_at: null, ends_at: null, weekdays: [...days].sort(), start_minute: s, duration_minutes: durationBetween(s, e) }
     }
-    const hit = conflict(blockSpans(fields, events))
+    const hit = conflict(fields)
     if (hit && hit !== warning) {
       setWarning(hit) // warn once; saving again confirms
       return

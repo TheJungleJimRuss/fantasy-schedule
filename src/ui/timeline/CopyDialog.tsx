@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { WEEKDAY_NAMES, WEEK_ORDER } from '../format'
-import { Modal } from './Modal'
+import { Modal } from '../Modal'
 
 interface Props {
   from: number

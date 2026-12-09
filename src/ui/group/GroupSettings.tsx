@@ -1,9 +1,9 @@
 import { useId, useState, type FormEvent } from 'react'
 import { removeGroupMember, resetJoinToken, updateGroup, type BookingPolicy } from '../../data'
+import { errText } from '../errors'
 import type { GroupSnapshot } from '../groupData'
 import { ConfirmDialog } from './ConfirmDialog'
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.')
 
 /** Creator-only settings: rename, booking policy, reset join link, remove members. RLS enforces the same rules. */
 export function GroupSettings({ snap, onChanged }: { snap: GroupSnapshot; onChanged: () => Promise<void> }) {
@@ -32,7 +32,7 @@ export function GroupSettings({ snap, onChanged }: { snap: GroupSnapshot; onChan
       setName(trimmed)
       setStatus({ kind: 'ok', text: 'Settings saved.' })
     } catch (err) {
-      setStatus({ kind: 'error', text: errText(err) })
+      setStatus({ kind: 'error', text: errText(err, 'Something went wrong. Try again.') })
     } finally {
       setSaving(false)
     }

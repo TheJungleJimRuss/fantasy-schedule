@@ -1,13 +1,35 @@
 // Scheduling engine: pure TypeScript, no React or Supabase imports.
-// Public API for now: freeIntervals, groupWindows, normalizeWeeklyRanges (+ types and time helpers).
-// heatmap and eventConflicts are added by later tickets. Interval helpers stay
-// internal (see intervals.ts). Time model: see the comment at the top of time.ts.
+// Public API: freeIntervals, groupWindows, heatmap, eventConflicts, nextWindowsPage, the timeline
+// helpers, the calendar helpers (week and day math, expandBlocks, blockEventOverlaps) and the time
+// helpers. Interval helpers stay internal (see intervals.ts). Time model: see the top of time.ts.
 import { freeFor, intersect } from './intervals'
 import type { Interval, Member, Profile, RangeInput } from './types'
 
 export type * from './types'
 export { normalizeWeeklyRanges } from './normalize'
-export { fromLocalMinutes, localMinutesToDate, toLocalMinutes } from './time'
+export {
+  MINUTES_PER_DAY,
+  durationBetween,
+  endMinuteOf,
+  fromLocalMinutes,
+  joinLocal,
+  localMinutesToDate,
+  sameLocalDay,
+  splitLocal,
+  toLocalMinutes,
+} from './time'
+export {
+  addDays,
+  blockEventOverlaps,
+  endDateFor,
+  expandBlocks,
+  sliceByDay,
+  startOfDay,
+  weekStart,
+  type BlockOccurrence,
+  type DaySlice,
+  type IdentifiedBlock,
+} from './calendar'
 
 /** One person's free intervals within `range`: sorted, merged, half-open, in local minutes. */
 export function freeIntervals(profile: Profile, range: RangeInput): Interval[] {

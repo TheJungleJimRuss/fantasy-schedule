@@ -55,6 +55,8 @@ check('join_token column is not selectable by clients', !!(await A.c.from('group
 const tok = await A.c.rpc('get_join_token', { p_group_id: gid })
 check('creator can get join token', !tok.error && typeof tok.data === 'string')
 check('B cannot get join token', !!(await B.c.rpc('get_join_token', { p_group_id: gid })).error)
+const delGroup = await A.c.from('groups').delete().eq('id', gid).select()
+check('creator cannot delete the group', (!!delGroup.error || (delGroup.data ?? []).length === 0) && (await A.c.from('groups').select('id').eq('id', gid)).data.length === 1)
 
 // Non-member cannot read the group
 check('non-member B cannot read group', (await B.c.from('groups').select('id').eq('id', gid)).data.length === 0)

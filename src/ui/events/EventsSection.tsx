@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { GroupEvent } from '../../data'
 import { CancelEventDialog, EventDialog } from './EventDialog'
-import { eventHeading, eventRange } from './eventTime'
+import { formatSpan } from '../format'
+import { eventHeading } from './eventTime'
 import { useEventConflicts } from './useEventConflicts'
 
 /** Upcoming Events, soonest first. Edit and Cancel only when `canBook`. */
@@ -19,7 +20,7 @@ export function EventsSection({ events, canBook, onChanged, groupId, names }: { 
           {events.map((e) => (
             <li key={e.id} className="event-card">
               <h3>{eventHeading(e)}</h3>
-              <p>{eventRange(e)}</p>
+              <p>{formatSpan(e.starts_at, e.ends_at)}</p>
               {conflicts.get(e.id) && (
                 <ul className="plain ab-warn event-conflicts" role="status" aria-label={`Conflicts for ${eventHeading(e)}`}>
                   {conflicts.get(e.id)!.map((l, i) => (

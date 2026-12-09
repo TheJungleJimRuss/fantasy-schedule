@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { copyDay, type WeeklyRange } from '../engine'
-import { WEEKDAY_NAMES, WEEK_ORDER } from './format'
+import { errText } from './errors'
+import { WEEKDAY_NAMES, WEEK_ORDER, hourLabel } from './format'
 import { CopyDialog } from './timeline/CopyDialog'
 import { DayTrack } from './timeline/DayTrack'
 import { RangeDialog } from './timeline/RangeDialog'
@@ -29,7 +30,6 @@ function useWide() {
 }
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
-const hourLabel = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' })
 
 export function WeeklyTemplateEditor({ ranges, onChange }: Props) {
   const wide = useWide()
@@ -45,7 +45,7 @@ export function WeeklyTemplateEditor({ ranges, onChange }: Props) {
       await onChange(next)
       if (closeDialog) setDialog(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save.')
+      setError(errText(e, 'Could not save.'))
     } finally {
       setBusy(false)
     }

@@ -1,18 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { createDateAddon, deleteDateAddon, updateDateAddon, type DateAddon } from '../../data'
-import { toLocalMinutes } from '../../engine'
-import { formatClockAt, formatDay } from '../format'
-import { Modal } from '../timeline/Modal'
-import { dateOf, endDateFor, timeOf } from './calendar'
-
-const errText = (e: unknown) => (e instanceof Error ? e.message : (e as { message?: string })?.message ?? 'Something went wrong.')
-
-export function describeSpan(starts: string, ends: string): string {
-  const s = toLocalMinutes(starts)
-  const e = toLocalMinutes(ends)
-  const same = Math.floor(s / 1440) === Math.floor(e / 1440)
-  return `${formatDay(s)}, ${formatClockAt(s)} to ${same ? '' : `${formatDay(e)}, `}${formatClockAt(e)}`
-}
+import { endDateFor, joinLocal, splitLocal, toLocalMinutes } from '../../engine'
+import { errText } from '../errors'
+import { formatDay, formatSpan } from '../format'
+import { Modal } from '../Modal'
 
 interface Props {
   userId: string
@@ -40,11 +31,11 @@ export function AddonsPanel({ userId, addons, onChanged }: Props) {
         <ul className="ab-list">
           {sorted.map((a) => (
             <li key={a.id} className="ab-item">
-              <span className="ab-text">{describeSpan(a.starts_at, a.ends_at)}</span>
+              <span className="ab-text">{formatSpan(a.starts_at, a.ends_at)}</span>
               <button
                 type="button"
                 className="btn btn-secondary btn-small"
-                aria-label={`Edit extra free time ${describeSpan(a.starts_at, a.ends_at)}`}
+                aria-label={`Edit extra free time ${formatSpan(a.starts_at, a.ends_at)}`}
                 onClick={() => setDialog({ original: a })}
               >
                 Edit
@@ -61,9 +52,9 @@ export function AddonsPanel({ userId, addons, onChanged }: Props) {
 }
 
 function AddonDialog({ userId, original, onClose, onChanged }: { userId: string; original: DateAddon | null; onClose: () => void; onChanged: () => Promise<void> }) {
-  const [date, setDate] = useState(original ? dateOf(original.starts_at) : '')
-  const [start, setStart] = useState(original ? timeOf(original.starts_at) : '18:00')
-  const [end, setEnd] = useState(original ? timeOf(original.ends_at) : '22:00')
+  const [date, setDate] = useState(original ? splitLocal(original.starts_at).date : '')
+  const [start, setStart] = useState(original ? splitLocal(original.starts_at).time : '18:00')
+  const [end, setEnd] = useState(original ? splitLocal(original.ends_at).time : '22:00')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const crosses = !!date && !!start && !!end && end <= start
@@ -85,7 +76,7 @@ function AddonDialog({ userId, original, onClose, onChanged }: { userId: string;
     ev.preventDefault()
     if (!date) return setError('Choose a date.')
     if (!start || !end) return setError('Enter a start and an end time.')
-    const fields = { starts_at: `${date}T${start}`, ends_at: `${endDateFor(date, start, end)}T${end}` }
+    const fields = { starts_at: joinLocal(date, start), ends_at: joinLocal(endDateFor(date, start, end), end) }
     void run(() => (original ? updateDateAddon(original.id, fields) : createDateAddon({ profile_id: userId, ...fields })))
   }
 
@@ -104,7 +95,7 @@ function AddonDialog({ userId, original, onClose, onChanged }: { userId: string;
           <label htmlFor="ad-end">End time</label>
           <input id="ad-end" type="time" required step={60} value={end} onChange={(e) => setEnd(e.target.value)} />
         </div>
-        {crosses && <p className="muted">Ends the next day ({formatDay(toLocalMinutes(`${endDateFor(date, start, end)}T00:00`))}).</p>}
+        {crosses && <p className="muted">Ends the next day ({formatDay(toLocalMinutes(joinLocal(endDateFor(date, start, end), '00:00')))}).</p>}
         {error && (
           <p role="alert" className="error">
             {error}

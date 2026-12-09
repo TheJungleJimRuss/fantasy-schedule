@@ -44,3 +44,21 @@ export const dayOf = (n: LocalMinutes): number => Math.floor(n / MINUTES_PER_DAY
 
 /** Weekday 0-6 (0 = Sunday) of a day number. */
 export const weekdayOfDay = (day: number): number => (((day + 4) % 7) + 7) % 7
+
+/** True when both instants fall on the same local calendar day. */
+export const sameLocalDay = (a: LocalMinutes, b: LocalMinutes): boolean => dayOf(a) === dayOf(b)
+
+/** Minutes from one minute-of-day to the next time it comes round: an end at or before the start wraps past midnight, equal means a full day. */
+export const durationBetween = (startMinute: number, endMinute: number): number =>
+  (((endMinute - startMinute) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY || MINUTES_PER_DAY
+
+/** The minute of day (0..1439) at which a range starting at `startMinute` and lasting `duration` minutes ends. */
+export const endMinuteOf = (startMinute: number, duration: number): number => (startMinute + duration) % MINUTES_PER_DAY
+
+/** Split "YYYY-MM-DDTHH:mm[:ss]" into its "YYYY-MM-DD" date and "HH:mm" time. */
+export function splitLocal(local: string): { date: string; time: string } {
+  return { date: local.slice(0, 10), time: local.slice(11, 16) }
+}
+
+/** "YYYY-MM-DD" and "HH:mm" to "YYYY-MM-DDTHH:mm". */
+export const joinLocal = (date: string, time: string): string => `${date}T${time}`

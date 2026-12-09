@@ -1,4 +1,4 @@
-import { localMinutesToDate } from '../engine'
+import { MINUTES_PER_DAY, localMinutesToDate, sameLocalDay, toLocalMinutes, type LocalTime } from '../engine'
 
 /** Display order for a week: Monday first. Values are weekday numbers (0 = Sunday). */
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
@@ -18,10 +18,16 @@ export function timeInputToMinute(s: string): number | null {
   return h > 23 || min > 59 ? null : h * 60 + min
 }
 
-/** Minutes after midnight (any size) as a clock time in the browser's locale, e.g. "6:47 PM". */
+/** The clock time of a minute count (minutes after midnight, or engine local minutes) in the browser's locale, e.g. "6:47 PM". */
 export function formatClock(minutes: number): string {
-  return new Date(2000, 0, 1, 0, minutes % 1440).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return new Date(2000, 0, 1, 0, minutes % MINUTES_PER_DAY).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
+
+/** An hour of the day (0-23) as "7 PM". */
+export const hourLabel = (hour: number): string => new Date(2000, 0, 1, hour).toLocaleTimeString([], { hour: 'numeric' })
+
+/** Minutes into a day as a CSS percentage of the day's height. */
+export const pct = (minute: number): string => `${(minute / MINUTES_PER_DAY) * 100}%`
 
 export function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60)
@@ -35,7 +41,9 @@ export function formatDay(localMinutes: number): string {
   return localMinutesToDate(localMinutes).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
-/** Local minutes (engine time) as a clock time. */
-export function formatClockAt(localMinutes: number): string {
-  return localMinutesToDate(localMinutes).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+/** "Sat, 12 Dec, 7:00 PM to 9:00 PM" (the end's date is added when it falls on another day). */
+export function formatSpan(start: LocalTime, end: LocalTime): string {
+  const s = toLocalMinutes(start)
+  const e = toLocalMinutes(end)
+  return `${formatDay(s)}, ${formatClock(s)} to ${sameLocalDay(s, e) ? '' : `${formatDay(e)}, `}${formatClock(e)}`
 }

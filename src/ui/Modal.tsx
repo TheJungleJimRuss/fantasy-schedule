@@ -11,7 +11,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   return (
     <dialog
       ref={ref}
-      className="tl-dialog"
+      className="dialog"
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => {

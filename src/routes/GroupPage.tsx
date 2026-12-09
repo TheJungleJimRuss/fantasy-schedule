@@ -9,6 +9,7 @@ import { HeatmapSection } from '../ui/heatmap/Heatmap'
 import { GroupSettings } from '../ui/group/GroupSettings'
 import { LeaveGroup } from '../ui/group/LeaveGroup'
 import { loadGroupSnapshot, type GroupSnapshot } from '../ui/groupData'
+import { errText } from '../ui/errors'
 
 type State = { kind: 'loading' } | { kind: 'missing' } | { kind: 'error'; message: string } | { kind: 'ready'; snap: GroupSnapshot }
 
@@ -25,7 +26,7 @@ export function GroupPage() {
       setState(snap ? { kind: 'ready', snap } : { kind: 'missing' })
     } catch (e) {
       // Keep showing the last good data on a failed refresh.
-      setState((s) => (s.kind === 'ready' ? s : { kind: 'error', message: e instanceof Error ? e.message : 'Could not load the group.' }))
+      setState((s) => (s.kind === 'ready' ? s : { kind: 'error', message: errText(e, 'Could not load the group.') }))
     }
   }, [groupId, userId])
 

@@ -1,33 +1,20 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { createEvent, deleteEvent, updateEvent, type GroupEvent } from '../../data'
-import { fromLocalMinutes } from '../../engine'
-import { eventHeading, eventRange, validateEventTimes } from './eventTime'
-
-/** A modal built on the native <dialog>: focus trap, Escape to close, focus returns to the opener. */
-function Modal({ labelId, onClose, children }: { labelId: string; onClose: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current
-    if (d && !d.open) d.showModal()
-  }, [])
-  return (
-    <dialog ref={ref} className="dialog" aria-labelledby={labelId} onCancel={(e) => { e.preventDefault(); onClose() }} onClose={onClose}>
-      {children}
-    </dialog>
-  )
-}
+import { fromLocalMinutes, toLocalMinutes } from '../../engine'
+import { errText } from '../errors'
+import { formatSpan } from '../format'
+import { Modal } from '../Modal'
+import { eventHeading, validateEventTimes } from './eventTime'
 
 export type EventDialogTarget =
   | { kind: 'book'; groupId: string; window: { start: number; end: number } }
   | { kind: 'edit'; event: GroupEvent }
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : (e as { message?: string })?.message ?? 'Something went wrong.')
-
 export function EventDialog({ target, onClose, onSaved }: { target: EventDialogTarget; onClose: () => void; onSaved: () => void }) {
   const booking = target.kind === 'book'
   const ev = target.kind === 'edit' ? target.event : null
   const bounds = target.kind === 'book' ? target.window : undefined
-  const init = (isoOrMin: string | number | undefined) => (typeof isoOrMin === 'number' ? fromLocalMinutes(isoOrMin) : (isoOrMin ?? '').slice(0, 16))
+  const init = (isoOrMin: string | number | undefined) => (isoOrMin === undefined ? '' : fromLocalMinutes(toLocalMinutes(isoOrMin)))
   const [start, setStart] = useState(init(bounds?.start ?? ev?.starts_at))
   const [end, setEnd] = useState(init(bounds?.end ?? ev?.ends_at))
   const [title, setTitle] = useState(ev?.title ?? '')
@@ -54,9 +41,8 @@ export function EventDialog({ target, onClose, onSaved }: { target: EventDialogT
   }
 
   return (
-    <Modal labelId="event-dialog-h" onClose={onClose}>
+    <Modal title={booking ? 'Book this window' : 'Edit Event'} onClose={onClose}>
       <form onSubmit={submit} className="stack" noValidate>
-        <h2 id="event-dialog-h">{booking ? 'Book this window' : 'Edit Event'}</h2>
         <div className="field">
           <label htmlFor="ev-start">Start</label>
           <input id="ev-start" type="datetime-local" required value={start} min={bounds && fromLocalMinutes(bounds.start)} max={bounds && fromLocalMinutes(bounds.end)} onChange={(e) => setStart(e.target.value)} />
@@ -106,13 +92,12 @@ export function CancelEventDialog({ event, onClose, onDone }: { event: GroupEven
     }
   }
   return (
-    <Modal labelId="cancel-event-h" onClose={onClose}>
+    <Modal title="Cancel this Event?" onClose={onClose}>
       <div className="stack">
-        <h2 id="cancel-event-h">Cancel this Event?</h2>
         <p>
           {eventHeading(event)}
           <br />
-          <span className="muted">{eventRange(event)}</span>
+          <span className="muted">{formatSpan(event.starts_at, event.ends_at)}</span>
         </p>
         <p>This deletes the Event for everyone in the group. It cannot be undone.</p>
         {error && (

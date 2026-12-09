@@ -2,8 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { createGroup, listMyEvents, listMyGroups, type Group, type GroupEvent } from '../data'
 import { fromLocalMinutes, toLocalMinutes } from '../engine'
-import { eventHeading, eventRange } from '../ui/events/eventTime'
+import { eventHeading } from '../ui/events/eventTime'
+import { formatSpan } from '../ui/format'
 import { useAuth } from '../ui/AuthContext'
+import { errText } from '../ui/errors'
 
 export function Home() {
   const { profile, session } = useAuth()
@@ -41,7 +43,7 @@ export function Home() {
       const g = await createGroup(name, session!.user.id)
       navigate(`/g/${g.id}`)
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Could not create the group.')
+      setCreateError(errText(err, 'Could not create the group.'))
       setBusy(false)
     }
   }
@@ -68,18 +70,21 @@ export function Home() {
       {groups && groups.length === 0 && <p className="muted">You are not in any groups yet. Create one below, or open a join link from a friend.</p>}
       {groups && groups.length > 0 && (
         <ul className="plain cards" aria-label="Your groups">
-          {groups.map((g) => (
-            <li key={g.id}>
-              <Link to={`/g/${g.id}`}>
-                {g.name}
-                {nextEvents && (
-                  <span className="next-event">
-                    {nextEvents.get(g.id) ? `Next: ${eventHeading(nextEvents.get(g.id)!)}, ${eventRange(nextEvents.get(g.id)!)}` : 'No upcoming events'}
-                  </span>
-                )}
-              </Link>
-            </li>
-          ))}
+          {groups.map((g) => {
+            const next = nextEvents?.get(g.id)
+            return (
+              <li key={g.id}>
+                <Link to={`/g/${g.id}`}>
+                  {g.name}
+                  {nextEvents && (
+                    <span className="next-event">
+                      {next ? `Next: ${eventHeading(next)}, ${formatSpan(next.starts_at, next.ends_at)}` : 'No upcoming events'}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       )}
 

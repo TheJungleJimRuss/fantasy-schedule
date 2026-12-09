@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import { daySegments, dragToRange, pixelToMinute, type WeeklyRange } from '../../engine'
-import { formatClock } from '../format'
+import { formatClock, pct } from '../format'
 import { describeRange } from './labels'
 
 interface Props {
@@ -10,8 +10,6 @@ interface Props {
   onCreate: (range: WeeklyRange) => void
   onOpen: (range: WeeklyRange) => void
 }
-
-const pct = (m: number) => `${(m / 1440) * 100}%`
 
 /** One day as a vertical 24-hour track. Drag on empty space to sketch a range; blocks are buttons. */
 export function DayTrack({ weekday, ranges, disabled, onCreate, onOpen }: Props) {

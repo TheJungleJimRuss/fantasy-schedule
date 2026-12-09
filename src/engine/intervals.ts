@@ -71,16 +71,20 @@ export function expandWeekly(
 const weeklyItems = (r: WeeklyRange[]) =>
   r.map((x) => ({ weekdays: [x.weekday], startMinute: x.startMinute, durationMinutes: x.durationMinutes }))
 
-function blockIntervals(blocks: Block[], range: Interval): Interval[] {
-  const once = blocks.flatMap((b) =>
-    b.kind === 'once' ? [{ start: toLocalMinutes(b.start), end: toLocalMinutes(b.end) }] : [],
+/** Concrete busy intervals of each block touching `range`, tagged with the index of the block they came from. */
+export function blockOccurrences(blocks: Block[], range: Interval): (Interval & { block: number })[] {
+  return blocks.flatMap((b, block) =>
+    (b.kind === 'once'
+      ? [{ start: toLocalMinutes(b.start), end: toLocalMinutes(b.end) }]
+      : expandWeekly([b], range)
+    )
+      .filter((i) => i.end > range.start && i.start < range.end)
+      .map((i) => ({ ...i, block })),
   )
-  const weekly = expandWeekly(
-    blocks.flatMap((b) => (b.kind === 'weekly' ? [b] : [])),
-    range,
-  )
-  return [...once, ...weekly]
 }
+
+const blockIntervals = (blocks: Block[], range: Interval): Interval[] =>
+  blockOccurrences(blocks, range).map(({ start, end }) => ({ start, end }))
 
 /** Free intervals for one profile within `range`: (template + add-ons) - (blocks + Events). */
 export function freeFor(profile: Profile, rangeInput: RangeInput): Interval[] {

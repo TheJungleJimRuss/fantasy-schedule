@@ -19,6 +19,7 @@ import { AddonsPanel } from '../ui/availability/AddonsPanel'
 import { BlocksPanel } from '../ui/availability/BlocksPanel'
 import { CalendarPanel } from '../ui/availability/CalendarPanel'
 import { WeeklyTemplateEditor } from '../ui/WeeklyTemplateEditor'
+import { errText } from '../ui/errors'
 
 const TABS = [
   { id: 'weekly', label: 'Weekly template' },
@@ -62,7 +63,7 @@ export function Availability() {
       setGroupNames(new Map(groups.map((g) => [g.id, g.name])))
       setLoadError(null)
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Could not load your availability.')
+      setLoadError(errText(e, 'Could not load your availability.'))
     }
   }, [userId])
 
