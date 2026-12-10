@@ -92,23 +92,23 @@ a { color: var(--color-accent); }
 /* === app shell (navigation bar) === */
 /* Phone: fixed bottom bar. From 48rem: slim sticky top bar. One component, switched here. */
 .app-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--color-card); border-top: 1px solid var(--color-rule); box-shadow: 0 -1px 4px rgb(42 38 34 / 0.06); }
-.app-nav-list { display: flex; max-width: var(--content-width); margin: 0 auto; }
+.app-nav .app-nav-list { display: flex; max-width: var(--content-width); margin: 0 auto; }
 .app-nav-list li { flex: 1; min-width: 0; }
 .app-nav-link { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; min-height: var(--nav-height); padding: 0.25rem 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--color-ink-muted); text-decoration: none; }
 .app-nav-link svg { flex: none; }
 .app-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-nav-link:hover { color: var(--color-accent-hover); background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
 /* Current item: darker ink plus a bar drawn with a border (survives forced colours; accent on card is ~6.8:1). */
-.app-nav-link[aria-current="page"] { color: var(--color-ink); }
-.app-nav-link[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; border-top: 3px solid var(--color-accent); border-radius: 0 0 3px 3px; }
+.app-nav-link[aria-current] { color: var(--color-ink); }
+.app-nav-link[aria-current]::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; border-top: 3px solid var(--color-accent); border-radius: 0 0 3px 3px; }
 .app-content { padding-bottom: var(--nav-space-bottom); }
 @media (pointer: coarse) { .app-nav-link { min-height: max(var(--nav-height), 44px); min-width: 44px; } }
 @media (min-width: 48rem) {
   .app-nav { position: sticky; top: 0; bottom: auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); border-top: 0; border-bottom: 1px solid var(--color-rule); box-shadow: 0 1px 4px rgb(42 38 34 / 0.06); }
-  .app-nav-list { max-width: 80rem; padding: 0 var(--space-4); justify-content: flex-start; gap: var(--space-2); }
+  .app-nav .app-nav-list { padding: 0 max(0px, calc(var(--space-4) - 0.9rem)); justify-content: flex-start; gap: var(--space-2); }
   .app-nav-list li { flex: none; }
   .app-nav-link { flex-direction: row; gap: 0.5rem; min-height: var(--nav-height-wide); padding: 0 0.9rem; font-size: 0.95rem; }
-  .app-nav-link[aria-current="page"]::before { top: auto; bottom: 0; left: 0.5rem; right: 0.5rem; border-top: 0; border-bottom: 3px solid var(--color-accent); border-radius: 3px 3px 0 0; }
+  .app-nav-link[aria-current]::before { top: auto; bottom: 0; left: 0.5rem; right: 0.5rem; border-top: 0; border-bottom: 3px solid var(--color-accent); border-radius: 3px 3px 0 0; }
   .app-content { padding-bottom: 0; }
 }
 
@@ -243,7 +243,7 @@ section + section { margin-top: var(--space-4); }
 
 /* === availability (tabs, extra dates, blocks, my calendar) === */
 .ab-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; margin-bottom: var(--space-3); border: 1px solid var(--color-rule); border-radius: var(--radius); overflow: hidden; background: var(--color-card); }
-.ab-tab { position: relative; min-width: 0; min-height: 2.75rem; padding: 0.4rem 0.25rem; font: inherit; font-size: clamp(0.8rem, 3.6vw, 1rem); font-weight: 600; line-height: 1.2; white-space: nowrap; text-align: center; color: var(--color-accent); background: transparent; border: 0; border-left: 1px solid var(--color-rule); border-radius: 0; cursor: pointer; transition: background 0.12s; }
+.ab-tab { position: relative; min-width: 0; min-height: 2.75rem; padding: 0.4rem 0.25rem; font: inherit; font-size: clamp(0.875rem, 3.6vw, 1rem); font-weight: 600; line-height: 1.2; text-wrap: balance; overflow-wrap: normal; text-align: center; color: var(--color-accent); background: transparent; border: 0; border-left: 1px solid var(--color-rule); border-radius: 0; cursor: pointer; transition: background 0.12s; }
 .ab-tab:first-child { border-left: 0; }
 .ab-tab::after { content: ""; position: absolute; inset: 0; border: 3px solid transparent; pointer-events: none; }
 @media (min-width: 30rem) { .ab-tab { padding-inline: 0.9rem; } }

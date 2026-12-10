@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 const svg = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false } as const
 
@@ -41,15 +41,21 @@ const ITEMS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
 
 /** App navigation: a fixed bottom bar on phones, a slim top bar from 48rem (switched by CSS). */
 export function AppNav() {
+  const { pathname } = useLocation()
+  // Groups is the current page on Home, and the current section (aria-current="true") inside a Group.
+  const current = (item: (typeof ITEMS)[number]): 'page' | 'true' | undefined => {
+    if (item.end) return pathname === item.to ? 'page' : item.to === '/' && pathname.startsWith('/g/') ? 'true' : undefined
+    return pathname === item.to || pathname.startsWith(`${item.to}/`) ? 'page' : undefined
+  }
   return (
     <nav className="app-nav" aria-label="Main">
       <ul className="app-nav-list plain">
         {ITEMS.map((item) => (
           <li key={item.to}>
-            <NavLink to={item.to} end={item.end} className="app-nav-link">
+            <Link to={item.to} aria-current={current(item)} className="app-nav-link">
               {item.icon}
               <span className="app-nav-label">{item.label}</span>
-            </NavLink>
+            </Link>
           </li>
         ))}
       </ul>
