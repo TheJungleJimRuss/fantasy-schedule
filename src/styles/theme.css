@@ -335,7 +335,10 @@ section + section { margin-top: var(--space-4); }
    Wide tools (weekly template, heatmap) break out of it instead, measured against .app-content (a size container). */
 .page .ab-panel:has(.tl), .group-page .hm { --wide: min(76rem, calc(100cqi - 2 * var(--space-3))); width: var(--wide); margin-inline: calc((100% - var(--wide)) / 2); }
 html:has(.group-page) { scroll-padding-top: calc(var(--nav-space-top) + var(--group-head-height)); }
-.group-head { position: sticky; top: var(--nav-space-top); z-index: 5; height: var(--group-head-height); margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0; padding: 0 var(--space-3); background: var(--color-bg); border-bottom: 1px solid var(--color-rule); }
+.group-head { position: sticky; top: var(--nav-space-top); z-index: 5; height: var(--group-head-height); margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0; padding: 0 var(--space-3); background: var(--color-bg);
+  /* Full-bleed: the background and bottom rule reach the screen edges while the content stays in the page column.
+     Spread shadows don't add scroll overflow; the clip keeps them to the header's own height plus its 1px rule. */
+  box-shadow: 0 0 0 100vmax var(--color-bg), 0 1px 0 100vmax var(--color-rule); clip-path: inset(0 -100vmax -1px); }
 .group-title { display: flex; align-items: center; gap: 0.25rem; height: 3rem; margin-left: -0.5rem; }
 .group-title h1 { margin: 0; flex: 1; min-width: 0; font-size: 1.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .group-back { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; font-size: 1.4rem; color: var(--color-accent); text-decoration: none; border-radius: var(--radius); }
