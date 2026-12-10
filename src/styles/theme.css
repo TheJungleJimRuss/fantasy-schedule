@@ -333,7 +333,7 @@ section + section { margin-top: var(--space-4); }
 .group-page { --group-head-height: 5.75rem; }
 /* Every page keeps the same reading column, so headings and menus never move between screens.
    Wide tools (weekly template, heatmap) break out of it instead, measured against .app-content (a size container). */
-.page .tl, .group-page .hm { --wide: min(76rem, calc(100cqi - 2 * var(--space-3))); width: var(--wide); margin-inline: calc((100% - var(--wide)) / 2); }
+.page .ab-panel:has(.tl), .group-page .hm { --wide: min(76rem, calc(100cqi - 2 * var(--space-3))); width: var(--wide); margin-inline: calc((100% - var(--wide)) / 2); }
 html:has(.group-page) { scroll-padding-top: calc(var(--nav-space-top) + var(--group-head-height)); }
 .group-head { position: sticky; top: var(--nav-space-top); z-index: 5; height: var(--group-head-height); margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0; padding: 0 var(--space-3); background: var(--color-bg); border-bottom: 1px solid var(--color-rule); }
 .group-title { display: flex; align-items: center; gap: 0.25rem; height: 3rem; margin-left: -0.5rem; }
