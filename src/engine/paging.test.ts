@@ -45,6 +45,18 @@ describe('nextWindowsPage', () => {
     expect(p.windows).toEqual(free)
   })
 
+  it('ends a window that never closes at the search horizon instead of looping forever', async () => {
+    const free = [{ start: 0, end: 10_000 * D }] // always free, e.g. a group whose members have no blocks
+    const { loadChunk, calls } = world(free)
+    const p = await nextWindowsPage({ ...base, loadChunk })
+    expect(calls.length).toBe(base.maxEmptyChunks)
+    expect(p.windows).toEqual([{ start: 0, end: base.maxEmptyChunks * D }])
+    expect(p.exhausted).toBe(false)
+    expect(p.nextFrom).toBe(base.maxEmptyChunks * D)
+    const p2 = await nextWindowsPage({ ...base, from: p.nextFrom, loadChunk })
+    expect(p2.windows).toEqual([{ start: base.maxEmptyChunks * D, end: 2 * base.maxEmptyChunks * D }])
+  })
+
   it('merges across several chunks', async () => {
     const free = [{ start: 22 * 60, end: 3 * D + 2 * 60 }]
     const p = await nextWindowsPage({ ...base, loadChunk: world(free).loadChunk })

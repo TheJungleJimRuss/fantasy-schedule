@@ -41,8 +41,15 @@ export async function nextWindowsPage(o: WindowsPageOptions): Promise<WindowsPag
   let pos = toLocalMinutes(o.from)
   let pending: Interval | null = null // touches the end of the last chunk, may continue
   let emptyRun = 0
+  let openRun = 0 // chunks in a row that only stretched the pending window
 
   while (done.length < o.pageSize && emptyRun < o.maxEmptyChunks) {
+    // A window that has stayed open for maxEmptyChunks chunks may never close (someone free all the time):
+    // end it at the search horizon and let the next page carry on from there.
+    if (pending && openRun >= o.maxEmptyChunks) {
+      done.push({ start: pending.start, end: pos })
+      return { windows: done, nextFrom: pos, exhausted: false, emptySpanDays: 0 }
+    }
     const range = { start: pos, end: pos + chunk }
     const found = await o.loadChunk(range)
     pos = range.end
@@ -66,6 +73,7 @@ export async function nextWindowsPage(o: WindowsPageOptions): Promise<WindowsPag
     }
     const progressing = done.length > before || (pending !== null && ok(pending))
     emptyRun = progressing ? 0 : emptyRun + 1
+    openRun = pending !== null && done.length === before ? openRun + 1 : 0
   }
 
   if (done.length > o.pageSize) {
