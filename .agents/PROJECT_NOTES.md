@@ -1,10 +1,10 @@
 # Project notes
 
 ## Status
-2026-12-09: Hosted Supabase set up (project `ifkoohbayfkolwavgpru`, us-west-2), migrations applied, Auth URLs and repo variables set, Pages on. Deployed via `pages.yml` (642c7b6, starter static.yml removed); the live home page loads with no errors. Sign-in switched to email only (no email sent); signed-in live E2E pending.
+2026-12-09: Group Scheduler MVP is live at https://thejunglejimruss.github.io/fantasy-schedule/ (hosted Supabase `ifkoohbayfkolwavgpru`); ticket 12 done, live E2E passed. History in `NOTES_ARCHIVE.md`.
 
 ## Current goal
-Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`). All MVP features are built against local Supabase; next is the GitHub Pages + hosted Supabase deploy.
+Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`). MVP built and deployed. Next goal not chosen yet.
 
 ## Active decisions
 - Stack: Vite + React + TypeScript, static build deployed to GitHub Pages; Supabase (Postgres, Auth, RLS) accessed from the browser.
@@ -35,4 +35,4 @@ Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`).
 
 ## Next steps
 - Open decisions: real sign-in security before sharing beyond friends (ADR 0001); creator leave / ownership transfer.
-- Ticket 12: commit and push `.github/workflows/pages.yml`, watch the Actions run, then the live end-to-end pass at 375px and 1280px.
+- Test account `e2e-tester@example.com` exists on hosted Supabase; delete it in the dashboard if unwanted.
