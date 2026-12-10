@@ -41,7 +41,7 @@
     --nav-space-top: calc(var(--nav-height-wide) + env(safe-area-inset-top));
   }
 }
-html { scroll-padding-bottom: var(--nav-space-bottom); scroll-padding-top: var(--nav-space-top); }
+html { scrollbar-gutter: stable; scroll-padding-bottom: var(--nav-space-bottom); scroll-padding-top: var(--nav-space-top); }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -101,7 +101,7 @@ a { color: var(--color-accent); }
 /* Current item: darker ink plus a bar drawn with a border (survives forced colours; accent on card is ~6.8:1). */
 .app-nav-link[aria-current] { color: var(--color-ink); }
 .app-nav-link[aria-current]::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; border-top: 3px solid var(--color-accent); border-radius: 0 0 3px 3px; }
-.app-content { padding-bottom: var(--nav-space-bottom); }
+.app-content { padding-bottom: var(--nav-space-bottom); container-type: inline-size; }
 @media (pointer: coarse) { .app-nav-link { min-height: max(var(--nav-height), 44px); min-width: 44px; } }
 @media (min-width: 48rem) {
   .app-nav { position: sticky; top: 0; bottom: auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); border-top: 0; border-bottom: 1px solid var(--color-rule); box-shadow: 0 1px 4px rgb(42 38 34 / 0.06); }
@@ -207,7 +207,7 @@ section + section { margin-top: var(--space-4); }
 .tl-tab:hover { border-color: var(--color-accent); box-shadow: var(--shadow-card-hover); }
 .tl-tab[aria-pressed="true"] { color: #fff; background: var(--color-accent); border-color: var(--color-accent); }
 .tl-grid { display: grid; grid-template-columns: 3.25rem repeat(var(--tl-cols), minmax(0, 1fr)); gap: 0.5rem; align-items: start;  max-height: min(36rem, 70vh, calc(100dvh - var(--nav-space-bottom) - var(--nav-space-top) - 4rem)); overflow-y: auto; overscroll-behavior: contain; }
-.page:has(.tl) { max-width: 80rem; }
+/* The weekly template breaks out of the reading column (see .wide-tool below) instead of widening the page. */
 .tl-day { margin: 0; }
 .tl-gutter { position: relative; }
 .tl-hours, .tl-body { position: relative; height: var(--tl-height); }
@@ -331,7 +331,9 @@ section + section { margin-top: var(--space-4); }
 
 /* === group shell: compact header and section nav === */
 .group-page { --group-head-height: 5.75rem; }
-.page.group-page:has(.hm) { max-width: 80rem; }
+/* Every page keeps the same reading column, so headings and menus never move between screens.
+   Wide tools (weekly template, heatmap) break out of it instead, measured against .app-content (a size container). */
+.page .tl, .group-page .hm { --wide: min(76rem, calc(100cqi - 2 * var(--space-3))); width: var(--wide); margin-inline: calc((100% - var(--wide)) / 2); }
 html:has(.group-page) { scroll-padding-top: calc(var(--nav-space-top) + var(--group-head-height)); }
 .group-head { position: sticky; top: var(--nav-space-top); z-index: 5; height: var(--group-head-height); margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0; padding: 0 var(--space-3); background: var(--color-bg); border-bottom: 1px solid var(--color-rule); }
 .group-title { display: flex; align-items: center; gap: 0.25rem; height: 3rem; margin-left: -0.5rem; }
