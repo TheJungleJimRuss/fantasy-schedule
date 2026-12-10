@@ -80,3 +80,12 @@ export function groupWindowsByDay<T extends { start: number }>(windows: T[]): { 
   }
   return groups
 }
+
+/** Events whose end is after `now`, soonest start first (ties keep input order), at most `limit`. Times are local wall-clock. */
+export function nextEvents<T extends { starts_at: LocalTime; ends_at: LocalTime }>(events: readonly T[], now: LocalTime, limit: number): T[] {
+  const n = toLocalMinutes(now)
+  return events
+    .filter((e) => toLocalMinutes(e.ends_at) > n)
+    .sort((a, b) => toLocalMinutes(a.starts_at) - toLocalMinutes(b.starts_at))
+    .slice(0, limit)
+}

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Group tabs with addresses)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Pure helper `nextEvents(events, now, limit)` with Vitest tests: past, ongoing and future Events, ties, a limit larger than the list, and an empty list (keeps Events whose end is after `now`, sorted by start)
 - [ ] Upcoming Events link to `/g/:groupId/events`
