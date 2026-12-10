@@ -27,6 +27,7 @@ Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`).
 - Home shows the next 3 Events (`nextEvents` in `src/ui/format.ts`), the groups list and a New group dialog. Booking jumps to the group's Events section.
 - UI copy follows `GLOSSARY.md` (say "Free time", never "windows").
 - Availability = free all the time minus blocks; extra free dates (add-ons) override blocks; Events win over everything (`freeFor` in `src/engine/intervals.ts`). The weekly template and its drag editor are gone (2026-12-09); the `weekly_ranges` table still exists but nothing reads it. Engine tests state free time via `freeWeekly` in `src/engine/testProfiles.ts`.
+- Blocks have a `color` from a fixed palette (`BLOCK_COLORS` in `src/data/types.ts`, matching a DB check; CSS tokens per `data-color` in theme.css), shown on My calendar and in the blocks list. Hosted needs migration `20261210010000_block_color.sql` applied before deploying.
 - Free-times list shows 5 Free times grouped by day, "Show more" pages in 10s (helpers in `src/ui/format.ts`).
 
 ## Gotchas

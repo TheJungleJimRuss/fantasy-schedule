@@ -1,4 +1,4 @@
-import type { Block, GroupEvent } from '../../data'
+import type { Block, BlockColor, GroupEvent } from '../../data'
 import { expandBlocks, toLocalMinutes, type Block as EngineBlock, type IdentifiedBlock } from '../../engine'
 
 /** A data row as an engine block. */
@@ -17,16 +17,20 @@ export interface BusyItem {
   kind: 'block' | 'event'
   label: string
   detail?: string
+  /** Blocks only: the colour the user picked. */
+  color?: BlockColor
   start: number
   end: number
 }
 
 /** Busy occurrences of blocks that touch [from, to), labelled for display. */
 export function blockItems(blocks: Block[], from: number, to: number): BusyItem[] {
+  const colors = new Map(blocks.map((b) => [b.id, b.color]))
   return expandBlocks(blocks.map(toEngineBlock), { start: from, end: to }).map((o) => ({
     key: `${o.id}-${o.start}`,
     kind: 'block',
     label: o.label || 'Blocked',
+    color: o.id === undefined ? undefined : colors.get(o.id),
     start: o.start,
     end: o.end,
   }))

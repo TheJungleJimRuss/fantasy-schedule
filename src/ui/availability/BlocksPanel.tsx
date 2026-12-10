@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { createBlock, deleteBlock, updateBlock, type Block, type GroupEvent } from '../../data'
+import { BLOCK_COLORS, createBlock, deleteBlock, updateBlock, type Block, type BlockColor, type GroupEvent } from '../../data'
 import { MINUTES_PER_DAY, blockEventOverlaps, durationBetween, endMinuteOf, fromLocalMinutes, toLocalMinutes } from '../../engine'
 import { errText } from '../errors'
 import { eventHeading } from '../events/eventTime'
 import { WEEKDAY_NAMES, WEEK_ORDER, formatClock, formatSpan, minuteToTimeInput, timeInputToMinute } from '../format'
 import { Modal } from '../Modal'
 import { draftToEngineBlock } from './calendar'
+
+const COLOR_NAMES: Record<BlockColor, string> = { amber: 'Amber', rose: 'Rose', violet: 'Violet', blue: 'Blue', green: 'Green', slate: 'Slate' }
 
 export function describeBlock(b: Block): string {
   if (b.kind === 'once') return formatSpan(b.starts_at, b.ends_at)
@@ -46,6 +48,7 @@ export function BlocksPanel({ userId, blocks, events, onChanged }: Props) {
         <ul className="ab-list">
           {sorted.map((b) => (
             <li key={b.id} className="ab-item">
+              <span className="block-swatch" data-color={b.color} aria-hidden="true" />
               <span className="ab-text">
                 <strong>{b.label || 'Blocked'}</strong>
                 <span className="muted ab-sub">
@@ -74,6 +77,7 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
   const once = original?.kind === 'once' ? original : null
   const weekly = original?.kind === 'weekly' ? original : null
   const [label, setLabel] = useState(original?.label ?? '')
+  const [color, setColor] = useState<BlockColor>(original?.color ?? 'amber')
   const [from, setFrom] = useState(once ? fromLocalMinutes(toLocalMinutes(once.starts_at)) : '')
   const [to, setTo] = useState(once ? fromLocalMinutes(toLocalMinutes(once.ends_at)) : '')
   const [days, setDays] = useState<Set<number>>(new Set(weekly?.weekdays ?? []))
@@ -110,13 +114,13 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
     if (kind === 'once') {
       if (!from || !to) return setError('Choose a start and an end.')
       if (toLocalMinutes(to) <= toLocalMinutes(from)) return setError('The end must be after the start.')
-      fields = { kind: 'once', label: label.trim(), starts_at: from, ends_at: to, weekdays: null, start_minute: null, duration_minutes: null }
+      fields = { kind: 'once', label: label.trim(), color, starts_at: from, ends_at: to, weekdays: null, start_minute: null, duration_minutes: null }
     } else {
       if (days.size === 0) return setError('Choose at least one weekday.')
       const s = timeInputToMinute(start)
       const e = timeInputToMinute(end)
       if (s === null || e === null) return setError('Enter a start and an end time.')
-      fields = { kind: 'weekly', label: label.trim(), starts_at: null, ends_at: null, weekdays: [...days].sort(), start_minute: s, duration_minutes: durationBetween(s, e) }
+      fields = { kind: 'weekly', label: label.trim(), color, starts_at: null, ends_at: null, weekdays: [...days].sort(), start_minute: s, duration_minutes: durationBetween(s, e) }
     }
     const hit = conflict(fields)
     if (hit && hit !== warning) {
@@ -143,6 +147,16 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
           <label htmlFor="bl-label">Label</label>
           <input id="bl-label" required maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Dentist" />
         </div>
+        <fieldset className="block-colors">
+          <legend>Colour</legend>
+          {BLOCK_COLORS.map((c) => (
+            <label key={c} className="block-color">
+              <input type="radio" name="bl-color" value={c} checked={color === c} onChange={() => setColor(c)} />
+              <span className="block-swatch" data-color={c} aria-hidden="true" />
+              {COLOR_NAMES[c]}
+            </label>
+          ))}
+        </fieldset>
         {kind === 'once' ? (
           <>
             <div className="field">

@@ -139,6 +139,7 @@ export function CalendarPanel({ addons, blocks, events, groupNames }: Props) {
                       key={`${s.item.key}-${k}`}
                       className="cal-busy"
                       data-kind={s.item.kind}
+                      data-color={s.item.color}
                       title={text}
                       style={{ top: pct(s.start), height: pct(s.end - s.start), left: `${(lane / count) * 100}%`, width: `${100 / count}%` }}
                     >

@@ -22,10 +22,15 @@ export interface DateAddon {
   ends_at: LocalDateTime
 }
 
+/** The palette a block can be drawn in on My calendar; the DB check constraint lists the same names. */
+export const BLOCK_COLORS = ['amber', 'rose', 'violet', 'blue', 'green', 'slate'] as const
+export type BlockColor = (typeof BLOCK_COLORS)[number]
+
 export type Block = {
   id: string
   profile_id: string
   label: string
+  color: BlockColor
 } & (
   | { kind: 'once'; starts_at: LocalDateTime; ends_at: LocalDateTime; weekdays: null; start_minute: null; duration_minutes: null }
   | { kind: 'weekly'; starts_at: null; ends_at: null; weekdays: number[]; start_minute: number; duration_minutes: number }
