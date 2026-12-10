@@ -88,28 +88,30 @@ export function HeatmapSection({ groupId, names, version }: Props) {
   return (
     <section aria-labelledby={headingId} className="hm">
       <h2 id={headingId}>Who is free, week by week</h2>
-      <div className="hm-nav row">
-        <button type="button" className="btn btn-secondary btn-small" onClick={() => go(-1)}>
-          Previous week
+      <div className="hm-nav">
+        <button type="button" className="btn btn-secondary hm-arrow" onClick={() => go(-1)} aria-label="Previous week">
+          ‹
         </button>
-        <button type="button" className="btn btn-secondary btn-small" onClick={() => { setBuckets(null); setSelected(null); setWeekStart(thisWeek) }} disabled={weekStart === thisWeek}>
-          This week
-        </button>
-        <button type="button" className="btn btn-secondary btn-small" onClick={() => go(1)}>
-          Next week
+        <div className="hm-nav-mid" role="status">
+          <strong>{rangeLabel(weekStart)}</strong>
+          {weekStart !== thisWeek && (
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => { setBuckets(null); setSelected(null); setFocusIdx(null); setWeekStart(thisWeek) }}>
+              This week
+            </button>
+          )}
+        </div>
+        <button type="button" className="btn btn-secondary hm-arrow" onClick={() => go(1)} aria-label="Next week">
+          ›
         </button>
       </div>
-      <p className="hm-range" role="status">
-        <strong>{rangeLabel(weekStart)}</strong>
-      </p>
 
       <ul className="plain hm-legend" aria-label="Legend: shade shows how many members are free">
-        {legendCounts.map((c) => (
+        {legendCounts.map((c, i) => (
           <li key={c}>
             <span className="hm-swatch" style={heat(c, total)} data-full={c === total && total > 0 ? '' : undefined} data-zero={c === 0 ? '' : undefined} aria-hidden="true">
               {c > 0 ? c : ''}
             </span>
-            <span>{c === 0 ? 'None free' : c === total ? `All ${total} free` : `${c} free`}</span>
+            {(i === 0 || i === legendCounts.length - 1) && <span>{i === 0 ? '0 free' : `All ${total} free`}</span>}
           </li>
         ))}
       </ul>

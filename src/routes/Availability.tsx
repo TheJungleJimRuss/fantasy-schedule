@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import {
   createWeeklyRange,
   deleteWeeklyRange,
@@ -98,9 +97,6 @@ export function Availability() {
 
   return (
     <main className="page">
-      <p>
-        <Link to="/">Back to home</Link>
-      </p>
       <h1>Your availability</h1>
       <hr className="divider" />
       {loadError && (
@@ -137,13 +133,7 @@ export function Availability() {
         {rows === null || addons === null || blocks === null ? (
           loadError ? null : <p role="status">Loading…</p>
         ) : tab === 'weekly' ? (
-          <>
-            <p className="muted">
-              Drag on a day to sketch the times you are usually free each week, or use Add range for exact times. Ranges
-              can cross midnight. Overlapping or touching ranges merge.
-            </p>
-            <WeeklyTemplateEditor ranges={rows.map(toEngine)} onChange={save} />
-          </>
+          <WeeklyTemplateEditor ranges={rows.map(toEngine)} onChange={save} />
         ) : tab === 'addons' ? (
           <AddonsPanel userId={userId} addons={addons} onChanged={load} />
         ) : tab === 'blocks' ? (

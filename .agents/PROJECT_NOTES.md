@@ -1,7 +1,7 @@
 # Project notes
 
 ## Status
-2026-12-09: Group Scheduler MVP is live at https://thejunglejimruss.github.io/fantasy-schedule/ (hosted Supabase `ifkoohbayfkolwavgpru`); ticket 12 done, live E2E passed. History in `NOTES_ARCHIVE.md`.
+2026-12-09: UI/UX refresh built (spec `.agents/issues/ui-refresh/`), verified locally, not yet committed or deployed. Group Scheduler MVP is live at https://thejunglejimruss.github.io/fantasy-schedule/ (hosted Supabase `ifkoohbayfkolwavgpru`); ticket 12 done, live E2E passed. History in `NOTES_ARCHIVE.md`.
 
 ## Current goal
 Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`). MVP built and deployed. Next goal not chosen yet.
@@ -22,6 +22,10 @@ Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`).
 - Hosted Supabase: project ref `ifkoohbayfkolwavgpru` (free org "TheJungleJimRuss's Org"). Repo variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the publishable `sb_publishable_…` key; legacy anon keys retire in 2027).
 - Calendar/time math lives in the engine (`src/engine/calendar.ts`, `time.ts`); UI uses `src/ui/Modal.tsx`, `src/ui/errors.ts`, `src/ui/format.ts`.
 
+- Signed-in screens share a sticky `AppHeader` (rendered by AppGate); no "Back to home" links. Wide pages (group, availability) widen the header via `body:has(...)` in theme.css.
+- The weekly template grid is its own scroll box (sticky day headings) that opens at 8 AM.
+- Free-times list shows 5 windows grouped by day, "Show more" pages in 10s (helpers in `src/ui/format.ts`).
+
 ## Gotchas
 - The repo path contains a space: quote it in shell commands.
 - Repo is owned by TheJungleJimRuss (GitHub MCP account); local git/gh push as collaborator TheJungleJimRuss-Agent.
@@ -31,6 +35,7 @@ Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`).
 - Hosted Supabase's built-in mailer sends about 2 auth emails an hour, to org members only; that is why sign-in sends no email. Accounts created by the old magic link need their password set to the derived one (SQL on `auth.users` with `extensions.crypt`) before they can sign in.
 - A first sign-in with a new email logs one expected 400 in the console (the sign-in attempt before sign-up).
 - Local mail: Mailpit at http://127.0.0.1:54324.
+- Local browser checks: `.claude/launch.json` has a `dev` config; a Vite server may already be running on 5173 (Vite's command lock refuses a second one).
 - Playwright MCP is denied in `~/.claude/settings.json` (it opened focus-stealing windows); browser checks use the built-in browser pane.
 
 ## Next steps

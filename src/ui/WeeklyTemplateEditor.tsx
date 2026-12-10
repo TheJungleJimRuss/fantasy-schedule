@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { copyDay, type WeeklyRange } from '../engine'
+import { useEffect, useRef, useState } from 'react'
+import { copyDay, daySegments, type WeeklyRange } from '../engine'
 import { errText } from './errors'
 import { WEEKDAY_NAMES, WEEK_ORDER, hourLabel } from './format'
 import { CopyDialog } from './timeline/CopyDialog'
@@ -55,6 +55,16 @@ export function WeeklyTemplateEditor({ ranges, onChange }: Props) {
     setDialog(null)
     setError(null)
   }
+  const gridRef = useRef<HTMLDivElement>(null)
+  // Once on mount: scroll the grid's own scroll box so 8 AM sits just under the sticky day headings.
+  // The page itself stays put, so the tabs and hint stay in view.
+  useEffect(() => {
+    const grid = gridRef.current
+    const body = grid?.querySelector<HTMLElement>('.tl-body')
+    if (!grid || !body) return
+    // The headings are sticky, so scrolling by 8 hours of track puts 8 AM right under them.
+    grid.scrollTop = (8 / 24) * body.clientHeight - 12 // a little slack so the 8 AM label is not clipped
+  }, [])
   const days = wide ? WEEK_ORDER : [selected]
 
   return (
@@ -76,10 +86,10 @@ export function WeeklyTemplateEditor({ ranges, onChange }: Props) {
         </div>
       )}
       <p className="muted tl-hint">
-        {wide ? 'Drag on a day' : 'Drag on the day'} to sketch free time (snaps to 15 minutes). Select a block to type exact
-        times.
+        {wide ? 'Drag on a day' : 'Drag on the day'} to sketch free time (snaps to 15 minutes), or select a block to type
+        exact times. Ranges can cross midnight; overlapping ranges merge.
       </p>
-      <div className="tl-grid" style={{ ['--tl-cols' as string]: days.length }}>
+      <div className="tl-grid" ref={gridRef} style={{ ['--tl-cols' as string]: days.length }}>
         <div className="tl-gutter" aria-hidden="true">
           <div className="tl-head-spacer" />
           <div className="tl-hours">
@@ -92,7 +102,7 @@ export function WeeklyTemplateEditor({ ranges, onChange }: Props) {
         </div>
         {days.map((weekday) => {
           const name = WEEKDAY_NAMES[weekday]
-          const startsHere = ranges.some((r) => r.weekday === weekday)
+          const hasBlocks = daySegments(ranges, weekday).length > 0
           return (
             <section key={weekday} className="tl-day" aria-labelledby={`tl-day-${weekday}`}>
               <div className="tl-head">
@@ -135,7 +145,7 @@ export function WeeklyTemplateEditor({ ranges, onChange }: Props) {
                   }}
                 />
               </div>
-              {!startsHere && <p className="muted tl-empty">No free time starts on this day.</p>}
+              {!hasBlocks && <p className="muted tl-empty">No free time on this day.</p>}
             </section>
           )
         })}

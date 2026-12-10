@@ -47,3 +47,36 @@ export function formatSpan(start: LocalTime, end: LocalTime): string {
   const e = toLocalMinutes(end)
   return `${formatDay(s)}, ${formatClock(s)} to ${sameLocalDay(s, e) ? '' : `${formatDay(e)}, `}${formatClock(e)}`
 }
+
+const dayOf = (localMinutes: number): number => Math.floor(localMinutes / MINUTES_PER_DAY)
+
+/** Local minutes as a day heading, e.g. "Wed, Dec 9". */
+export function formatDayHeading(localMinutes: number): string {
+  return localMinutesToDate(localMinutes).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
+}
+
+/**
+ * A window's time text: "9:30 PM → 2:15 PM next day" (ends the following day), "9:30 PM → 7:00 PM Mon" (2 to 6 days later),
+ * or "9:30 PM → 7:00 PM Mon, Dec 16" (7+ days later). Same-day windows have no suffix. An end at exactly midnight counts as the previous day.
+ */
+export function formatWindowRange(start: number, end: number): string {
+  const diff = dayOf(end - 1) - dayOf(start)
+  const base = `${formatClock(start)} → ${formatClock(end)}`
+  if (diff <= 0) return base
+  if (diff === 1) return `${base} next day`
+  const endDay = end - 1
+  if (diff < 7) return `${base} ${localMinutesToDate(endDay).toLocaleDateString([], { weekday: 'short' })}`
+  return `${base} ${formatDayHeading(endDay)}`
+}
+
+/** Groups windows (sorted by start) under the day each starts on. */
+export function groupWindowsByDay<T extends { start: number }>(windows: T[]): { day: number; windows: T[] }[] {
+  const groups: { day: number; windows: T[] }[] = []
+  for (const w of windows) {
+    const day = dayOf(w.start)
+    const last = groups[groups.length - 1]
+    if (last && last.day === day) last.windows.push(w)
+    else groups.push({ day, windows: [w] })
+  }
+  return groups
+}

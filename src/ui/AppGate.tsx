@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { takeIntendedPath } from '../data'
 import { useAuth } from './AuthContext'
+import { AppHeader } from './AppHeader'
 import { SignIn } from '../routes/SignIn'
 import { DisplayNameScreen } from '../routes/DisplayName'
 
@@ -43,5 +44,10 @@ export function AppGate() {
     )
   }
   if (!profile?.display_name) return <DisplayNameScreen />
-  return <Outlet />
+  return (
+    <>
+      <AppHeader />
+      <Outlet />
+    </>
+  )
 }

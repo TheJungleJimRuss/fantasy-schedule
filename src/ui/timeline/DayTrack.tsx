@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import { daySegments, dragToRange, pixelToMinute, type WeeklyRange } from '../../engine'
 import { formatClock, pct } from '../format'
-import { describeRange } from './labels'
+import { describeRange, segmentLabel } from './labels'
 
 interface Props {
   weekday: number
@@ -66,12 +66,7 @@ export function DayTrack({ weekday, ranges, disabled, onCreate, onOpen }: Props)
             disabled={disabled}
             onClick={() => onOpen(r)}
           >
-            {long && (
-              <span>
-                {seg.continuesFromPrevious ? `until ${formatClock(seg.endMinute)}` : formatClock(seg.startMinute)}
-                {seg.continuesToNext ? ' ↴' : ''}
-              </span>
-            )}
+            {long && <span>{segmentLabel(seg)}</span>}
           </button>
         )
       })}

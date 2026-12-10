@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { EventDialog, type EventDialogTarget } from '../ui/events/EventDialog'
 import { EventsSection } from '../ui/events/EventsSection'
 import { useAuth } from '../ui/AuthContext'
@@ -59,9 +59,6 @@ export function GroupPage() {
         <h1>Group not found</h1>
         <hr className="divider" />
         <p role="alert">This group was not found, or you do not have access.</p>
-        <p>
-          <Link to="/">Back to home</Link>
-        </p>
       </main>
     )
   }
@@ -72,9 +69,6 @@ export function GroupPage() {
         <p role="alert" className="error">
           {state.message}
         </p>
-        <p>
-          <Link to="/">Back to home</Link>
-        </p>
       </main>
     )
   }
@@ -84,12 +78,10 @@ export function GroupPage() {
 function GroupView({ snap, reload, minLength, setMinLength }: { snap: GroupSnapshot; reload: () => Promise<void>; minLength: number; setMinLength: (n: number) => void }) {
   const { group, names, joinToken, events, canBook } = snap
   const [booking, setBooking] = useState<EventDialogTarget | null>(null)
+  const [view, setView] = useState<'times' | 'grid'>('times') // narrow screens only
 
   return (
     <main className="page">
-      <p>
-        <Link to="/">Back to home</Link>
-      </p>
       <h1>{group.name}</h1>
       <hr className="divider" />
 
@@ -102,13 +94,18 @@ function GroupView({ snap, reload, minLength, setMinLength }: { snap: GroupSnaps
         </ul>
       </section>
 
-      {joinToken && <ShareLink token={joinToken} />}
-
-      {snap.isCreator ? <GroupSettings snap={snap} onChanged={reload} /> : <LeaveGroup group={group} />}
-
       <EventsSection events={events} canBook={canBook} onChanged={() => void reload()} groupId={group.id} names={names} />
 
-      <div className="group-split">
+      {/* Narrow screens stack the two views; a switch shows one at a time so neither buries the other. */}
+      <div className="view-switch" role="group" aria-label="Show">
+        <button type="button" aria-pressed={view === 'times'} onClick={() => setView('times')}>
+          Free times
+        </button>
+        <button type="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>
+          Who&rsquo;s free
+        </button>
+      </div>
+      <div className="group-split" data-view={view}>
       <section aria-labelledby="windows-h" className="windows-col">
         <h2 id="windows-h">When everyone is free</h2>
         <div className="field">
@@ -132,6 +129,14 @@ function GroupView({ snap, reload, minLength, setMinLength }: { snap: GroupSnaps
       </section>
       <HeatmapSection groupId={group.id} names={names} version={snap} />
       </div>
+
+      <details className="settings-card">
+        <summary>Invite &amp; settings</summary>
+        <div className="settings-body">
+          {joinToken && <ShareLink token={joinToken} />}
+          {snap.isCreator ? <GroupSettings snap={snap} onChanged={reload} /> : <LeaveGroup group={group} />}
+        </div>
+      </details>
       {booking && <EventDialog target={booking} onClose={() => setBooking(null)} onSaved={() => void reload()} />}
     </main>
   )

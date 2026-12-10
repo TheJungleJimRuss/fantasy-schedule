@@ -50,15 +50,8 @@ export function Home() {
 
   return (
     <main className="page">
-      <h1>Fantasy Schedule</h1>
-      <hr className="divider" />
-      <p>Welcome, {profile?.display_name}. Find a time when the whole party is free.</p>
-      <p className="row">
-        <Link to="/availability" className="btn btn-link">
-          Edit availability
-        </Link>
-        <Link to="/settings">Your profile</Link>
-      </p>
+      <h1>Hello, {profile?.display_name}</h1>
+      <p className="muted">Find a time when the whole party is free.</p>
 
       <h2>Your groups</h2>
       {loadError && (
@@ -74,8 +67,8 @@ export function Home() {
             const next = nextEvents?.get(g.id)
             return (
               <li key={g.id}>
-                <Link to={`/g/${g.id}`}>
-                  {g.name}
+                <Link to={`/g/${g.id}`} className="card-link">
+                  <span className="card-title">{g.name}</span>
                   {nextEvents && (
                     <span className="next-event">
                       {next ? `Next: ${eventHeading(next)}, ${formatSpan(next.starts_at, next.ends_at)}` : 'No upcoming events'}
@@ -88,9 +81,8 @@ export function Home() {
         </ul>
       )}
 
-      <hr className="divider" />
       <h2>Create group</h2>
-      <form onSubmit={onCreate} className="stack" aria-label="Create group">
+      <form onSubmit={onCreate} className="inline-form" aria-label="Create group">
         <div className="field">
           <label htmlFor="group-name">Group name</label>
           <input id="group-name" type="text" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
@@ -98,12 +90,12 @@ export function Home() {
         <button type="submit" className="btn" disabled={busy || !name.trim()}>
           Create group
         </button>
-        {createError && (
-          <p role="alert" className="error">
-            {createError}
-          </p>
-        )}
       </form>
+      {createError && (
+        <p role="alert" className="error">
+          {createError}
+        </p>
+      )}
     </main>
   )
 }

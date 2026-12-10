@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { signOut } from '../data'
 import { useAuth } from '../ui/AuthContext'
 import { errText } from '../ui/errors'
@@ -26,9 +25,6 @@ export function Settings() {
 
   return (
     <main className="page">
-      <p>
-        <Link to="/">Back to home</Link>
-      </p>
       <h1>Your profile</h1>
       <hr className="divider" />
       <p className="muted">Signed in as {session?.user.email}</p>
