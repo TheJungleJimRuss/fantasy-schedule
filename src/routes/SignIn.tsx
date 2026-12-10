@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
-import { rememberIntendedPath, sendMagicLink } from '../data'
+import { rememberIntendedPath, sendMagicLink, getAuthRedirectError, clearAuthRedirectError } from '../data'
 import { errText } from '../ui/errors'
 
 export function SignIn() {
@@ -9,12 +9,15 @@ export function SignIn() {
   const [email, setEmail] = useState('')
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [linkError, setLinkError] = useState(() => getAuthRedirectError()?.message ?? null)
   const [error, setError] = useState<string | null>(null)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
     setError(null)
+    setLinkError(null)
+    clearAuthRedirectError()
     try {
       // Keep the requested route (e.g. a join link) so it resumes after the magic link.
       const here = location.pathname + location.search
@@ -32,6 +35,11 @@ export function SignIn() {
     <main className="page">
       <h1>Fantasy Schedule</h1>
       <hr className="divider" />
+      {linkError && (
+        <p role="alert" className="error">
+          {linkError}
+        </p>
+      )}
       {sentTo ? (
         <section aria-labelledby="sent-h" role="status">
           <h2 id="sent-h">Check your email</h2>
