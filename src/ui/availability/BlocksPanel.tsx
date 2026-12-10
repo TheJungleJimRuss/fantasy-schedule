@@ -162,14 +162,17 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
           <TimeRangeFields id="bl" value={span} onChange={(v) => { setSpan(v); setWarning(null) }} multiDay />
         ) : (
           <>
-            <fieldset className="tl-days">
+            <fieldset className="day-pills">
               <legend>Weekdays</legend>
-              {WEEK_ORDER.map((d) => (
-                <label key={d} className="tl-check">
-                  <input type="checkbox" checked={days.has(d)} onChange={() => toggle(d)} />
-                  {WEEKDAY_NAMES[d]}
-                </label>
-              ))}
+              <div className="day-pills-row">
+                {WEEK_ORDER.map((d) => (
+                  <label key={d} className="day-pill" title={WEEKDAY_NAMES[d]}>
+                    <input type="checkbox" className="sr-only" checked={days.has(d)} onChange={() => toggle(d)} />
+                    <span aria-hidden="true">{WEEKDAY_NAMES[d][0]}</span>
+                    <span className="sr-only">{WEEKDAY_NAMES[d]}</span>
+                  </label>
+                ))}
+              </div>
             </fieldset>
             <TimeRangeFields id="bl" value={times} onChange={(v) => { setTimes(v); setWarning(null) }} showDate={false} />
           </>

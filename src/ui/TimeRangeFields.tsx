@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { MINUTES_PER_DAY, fromLocalMinutes, splitLocal, toLocalMinutes } from '../engine'
 import { formatClock, formatDuration as formatLength, formatSpan } from './format'
-import { endChoices, endChoicesOnDay, endsLaterDay, moveStart, startChoices, type Bounds } from './timeOptions'
+import { TimeCombo } from './TimeCombo'
+import { endChoices, endChoicesOnDay, endsLaterDay, firstAfter, moveStart, nearest, parseTimeOfDay, startChoices, type Bounds } from './timeOptions'
 
 const dayStartOf = (m: number): number => Math.floor(m / MINUTES_PER_DAY) * MINUTES_PER_DAY
 const dateOf = (m: number): string => splitLocal(fromLocalMinutes(m)).date
@@ -36,6 +37,19 @@ export function TimeRangeFields({ id, value, onChange, showDate = true, multiDay
     return `${formatClock(v)}${length}`
   }
 
+  // Typed times are exact to the minute. A bare hour ("7") takes the half of the day nearest the start, or first after it for the end.
+  const startOfDayMin = start - dayStartOf(start)
+  const parseStart = (text: string) => {
+    const m = parseTimeOfDay(text, nearest(startOfDayMin))
+    return m === null ? null : dayStartOf(start) + m
+  }
+  const parseEnd = (text: string) => {
+    const m = parseTimeOfDay(text, firstAfter(startOfDayMin))
+    if (m === null) return null
+    if (laterDay) return dayStartOf(end) + m
+    return start + (((m - startOfDayMin + MINUTES_PER_DAY - 1) % MINUTES_PER_DAY) + 1)
+  }
+
   function setDate(d: string) {
     if (!d) return
     const shift = parseDate(d) - dayStartOf(start)
@@ -64,32 +78,14 @@ export function TimeRangeFields({ id, value, onChange, showDate = true, multiDay
           <input id={`${id}-date`} type="date" required value={dateOf(start)} min={dateMin} max={dateMax} onChange={(e) => setDate(e.target.value)} />
         </div>
       )}
-      <div className="field">
-        <label htmlFor={`${id}-start`}>Start</label>
-        <select id={`${id}-start`} value={start} onChange={(e) => onChange(moveStart(value, +e.target.value, bounds))}>
-          {starts.map((v) => (
-            <option key={v} value={v}>
-              {formatClock(v)}
-            </option>
-          ))}
-        </select>
-      </div>
+      <TimeCombo id={`${id}-start`} label="Start" value={start} choices={starts} parse={parseStart} onChange={(v) => onChange(moveStart(value, v, bounds))} />
       {laterDay && (
         <div className="field when-date">
           <label htmlFor={`${id}-end-date`}>End date</label>
           <input id={`${id}-end-date`} type="date" required value={dateOf(end)} min={dateOf(start)} max={dateMax} onChange={(e) => setEndDate(e.target.value)} />
         </div>
       )}
-      <div className="field">
-        <label htmlFor={`${id}-end`}>End</label>
-        <select id={`${id}-end`} value={end} onChange={(e) => onChange({ start, end: +e.target.value })}>
-          {ends.map((v) => (
-            <option key={v} value={v}>
-              {endLabel(v)}
-            </option>
-          ))}
-        </select>
-      </div>
+      <TimeCombo id={`${id}-end`} label="End" value={end} choices={ends} optionLabel={endLabel} parse={parseEnd} onChange={(v) => onChange({ start, end: v })} />
       {multiDay && (
         <label className="tl-check when-later">
           <input type="checkbox" checked={laterDay} onChange={(e) => toggleLaterDay(e.target.checked)} />

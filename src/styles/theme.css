@@ -142,6 +142,25 @@ section + section { margin-top: var(--space-4); }
 .when > p { margin: 0; }
 .when-summary { font-size: 0.9rem; }
 @media (max-width: 30rem) { .when { grid-template-columns: minmax(0, 1fr); } }
+/* TimeCombo: a time box with a list of quick picks under it. */
+.combo-box { position: relative; }
+.combo-box input { padding-right: 2.5rem; }
+.combo-toggle { position: absolute; top: 0; right: 0; bottom: 0; width: 2.5rem; display: grid; place-items: center; padding: 0; color: var(--color-ink-muted); background: none; border: 0; cursor: pointer; }
+.combo-toggle:hover { color: var(--color-ink); }
+.combo-list { position: absolute; z-index: 20; top: calc(100% + 0.25rem); left: 0; min-width: 100%; max-height: 14rem; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0.25rem; list-style: none; background: var(--color-surface); border: 1px solid var(--color-ink-muted); border-radius: var(--radius); box-shadow: var(--shadow-card-hover); }
+.combo-list li { padding: 0.55rem 0.6rem; border-radius: calc(var(--radius) - 2px); white-space: nowrap; cursor: pointer; }
+.combo-list li.combo-current { font-weight: 600; }
+.combo-list li[aria-selected="true"] { color: #fff; background: var(--color-accent); }
+.combo-hint { margin: var(--space-1) 0 0; font-size: 0.85rem; }
+/* Weekday picker: one row of round initials. */
+.day-pills { border: 0; margin: 0; padding: 0; min-width: 0; }
+.day-pills legend { padding: 0; margin-bottom: var(--space-1); }
+.day-pills-row { display: flex; gap: 0.4rem; }
+.day-pill { flex: 1 1 0; max-width: 2.75rem; aspect-ratio: 1; display: grid; place-items: center; font-weight: 600; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-ink-muted); border-radius: 999px; cursor: pointer; user-select: none; }
+.day-pill:hover { border-color: var(--color-ink); }
+.day-pill:has(input:checked) { color: #fff; background: var(--color-accent); border-color: var(--color-accent); }
+.day-pill:has(input:focus-visible) { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+@media (forced-colors: active) { .day-pill:has(input:checked) { border: 3px double CanvasText; } }
 .field input[type="range"] { padding: 0; min-height: 2.75rem; accent-color: var(--color-accent); }
 .field input[readonly] { color: var(--color-ink-muted); }
 .field textarea { width: 100%; font: inherit; padding: 0.6rem 0.75rem; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-ink-muted); border-radius: var(--radius); }
@@ -150,7 +169,6 @@ section + section { margin-top: var(--space-4); }
 .tl-form p { margin: 0; }
 .tl-form legend { font-weight: 600; }
 .tl-form .field input[type="datetime-local"] { width: 100%; }
-.tl-days { display: grid; gap: 0.25rem; border: 0; margin: 0; padding: 0; }
 .tl-check { display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; }
 .tl-check input { width: 1.4rem; height: 1.4rem; accent-color: var(--color-accent); }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MINUTES_PER_DAY, toLocalMinutes } from '../engine'
 import { formatDuration as formatLength } from './format'
-import { endChoices, endChoicesOnDay, endsLaterDay, moveStart, nextHourRange, startChoices } from './timeOptions'
+import { endChoices, endChoicesOnDay, endsLaterDay, firstAfter, foldTime, moveStart, nearest, nextHourRange, parseTimeOfDay, startChoices } from './timeOptions'
 
 const at = (day: number, h: number, m = 0) => toLocalMinutes(`2026-12-${String(day).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`)
 
@@ -67,5 +67,36 @@ describe('helpers', () => {
   })
   it('starts a new range at the next whole hour', () => {
     expect(nextHourRange(at(9, 18, 20))).toEqual({ start: at(9, 19), end: at(9, 20) })
+  })
+})
+
+describe('parseTimeOfDay', () => {
+  const p = (s: string) => parseTimeOfDay(s)
+  it('reads common ways of writing a time, to the minute', () => {
+    expect(p('7:23 pm')).toBe(19 * 60 + 23)
+    expect(p('7:23p')).toBe(19 * 60 + 23)
+    expect(p('7.23 P.M.')).toBe(19 * 60 + 23)
+    expect(p('19:23')).toBe(19 * 60 + 23)
+    expect(p('1923')).toBe(19 * 60 + 23)
+    expect(p('723p')).toBe(19 * 60 + 23)
+    expect(p('7p')).toBe(19 * 60)
+    expect(p('12am')).toBe(0)
+    expect(p('12pm')).toBe(12 * 60)
+    expect(p('noon')).toBe(12 * 60)
+    expect(p('0705')).toBe(7 * 60 + 5)
+    expect(p('0')).toBe(0)
+  })
+  it('rejects things that are not times', () => {
+    for (const s of ['', 'abc', '25:00', '7:60', '13pm', '0am', '12345']) expect(p(s)).toBeNull()
+  })
+  it('lets the caller pick the half of the day for a bare hour', () => {
+    expect(parseTimeOfDay('7', nearest(18 * 60))).toBe(19 * 60)
+    expect(parseTimeOfDay('7', nearest(9 * 60))).toBe(7 * 60)
+    expect(parseTimeOfDay('9:30', firstAfter(19 * 60))).toBe(21 * 60 + 30)
+    expect(parseTimeOfDay('7', firstAfter(23 * 60))).toBe(7 * 60)
+  })
+  it('folds labels and typing alike', () => {
+    expect(foldTime('7:15 PM')).toBe('715p')
+    expect(foldTime('715pm')).toBe('715p')
   })
 })
