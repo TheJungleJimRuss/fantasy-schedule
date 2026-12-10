@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (App navigation bar)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] The segmented control fits one row at 320px without wrapping; each segment is at least 44px tall on coarse pointers
 - [ ] The selected segment is styled from `aria-selected` with a non-colour indicator (border-based, so it survives forced colours) that doesn't change the segment's size
