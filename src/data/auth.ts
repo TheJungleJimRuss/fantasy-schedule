@@ -1,9 +1,10 @@
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './client'
+import { signInWithEmailUsing } from './emailSignIn'
 
 const INTENDED_PATH_KEY = 'fs.intendedPath'
 
-/** Remember the hash route (e.g. "/join/abc") to resume after the magic link brings the user back. */
+/** Remember the hash route (e.g. "/join/abc") to resume once the user is signed in. */
 export function rememberIntendedPath(path: string) {
   localStorage.setItem(INTENDED_PATH_KEY, path)
 }
@@ -15,14 +16,8 @@ export function takeIntendedPath(): string | null {
   return p
 }
 
-/** Send a magic link. Returns to this origin + base path (the hash route is restored from localStorage). */
-export async function sendMagicLink(email: string) {
-  const redirectTo = window.location.origin + import.meta.env.BASE_URL
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: redirectTo, shouldCreateUser: true },
-  })
-  if (error) throw error
+export function signInWithEmail(email: string): Promise<void> {
+  return signInWithEmailUsing(supabase.auth, email)
 }
 
 export async function signOut() {

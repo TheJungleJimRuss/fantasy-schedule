@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
-import { rememberIntendedPath, sendMagicLink, getAuthRedirectError, clearAuthRedirectError } from '../data'
+import { rememberIntendedPath, signInWithEmail, getAuthRedirectError, clearAuthRedirectError } from '../data'
 import { errText } from '../ui/errors'
 
 export function SignIn() {
   const location = useLocation()
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
-  const [sentTo, setSentTo] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [linkError, setLinkError] = useState(() => getAuthRedirectError()?.message ?? null)
   const [error, setError] = useState<string | null>(null)
@@ -19,13 +18,12 @@ export function SignIn() {
     setLinkError(null)
     clearAuthRedirectError()
     try {
-      // Keep the requested route (e.g. a join link) so it resumes after the magic link.
+      // Keep the requested route (e.g. a join link) so it resumes after sign-in.
       const here = location.pathname + location.search
       if (here !== '/') rememberIntendedPath(here)
-      await sendMagicLink(email.trim())
-      setSentTo(email.trim())
+      await signInWithEmail(email)
     } catch (err) {
-      setError(errText(err, 'Could not send the link. Try again.'))
+      setError(errText(err, 'Could not sign in. Try again.'))
     } finally {
       setBusy(false)
     }
@@ -40,20 +38,10 @@ export function SignIn() {
           {linkError}
         </p>
       )}
-      {sentTo ? (
-        <section aria-labelledby="sent-h" role="status">
-          <h2 id="sent-h">Check your email</h2>
-          <p>
-            We sent a sign-in link to <strong>{sentTo}</strong>. Open it in this browser to continue.
-          </p>
-          <button type="button" className="btn btn-secondary" onClick={() => setSentTo(null)}>
-            Use a different email
-          </button>
-        </section>
-      ) : open ? (
+      {open ? (
         <form onSubmit={onSubmit} className="stack" aria-labelledby="signin-h">
           <h2 id="signin-h">Sign in / Sign up</h2>
-          <p className="muted">No password needed. We will email you a link.</p>
+          <p className="muted">Just your email. No password, no link to click.</p>
           <div className="field">
             <label htmlFor="email">Email address</label>
             <input
@@ -74,7 +62,7 @@ export function SignIn() {
             </p>
           )}
           <button type="submit" className="btn" disabled={busy}>
-            {busy ? 'Sending…' : 'Email me a link'}
+            {busy ? 'Signing in…' : 'Continue'}
           </button>
         </form>
       ) : (
