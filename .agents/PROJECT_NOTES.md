@@ -1,10 +1,10 @@
 # Project notes
 
 ## Status
-2026-12-09: MVP (tickets 01–11) committed. Review fixes done on branch `review-fixes` (100 tests, build, RLS check pass), not yet committed. Ticket 12 (deploy) remains.
+2026-12-09: Hosted Supabase set up (project `ifkoohbayfkolwavgpru`, us-west-2), migrations applied, Auth URLs and repo variables set, Pages on. Next: commit `pages.yml`, push, live end-to-end check.
 
 ## Current goal
-Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`). All MVP features are built against local Supabase; next is committing the review fixes and the GitHub Pages + hosted Supabase deploy.
+Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`). All MVP features are built against local Supabase; next is the GitHub Pages + hosted Supabase deploy.
 
 ## Active decisions
 - Stack: Vite + React + TypeScript, static build deployed to GitHub Pages; Supabase (Postgres, Auth, RLS) accessed from the browser.
@@ -19,17 +19,19 @@ Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`).
 - Auth uses the PKCE flow (the implicit flow's hash tokens clash with the hash router): magic links must be opened in the browser that requested them.
 - The join token isn't client-readable; only the creator gets it via `get_join_token`. `join_group` returns null for a bad token.
 - The creator can't leave a group (no ownership transfer in the MVP). Nobody can delete a group (no delete RLS policy; migration `20261209020000_no_group_delete.sql`).
+- Hosted Supabase: project ref `ifkoohbayfkolwavgpru` (free org "TheJungleJimRuss's Org"). Repo variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the publishable `sb_publishable_…` key; legacy anon keys retire in 2027).
 - Calendar/time math lives in the engine (`src/engine/calendar.ts`, `time.ts`); UI uses `src/ui/Modal.tsx`, `src/ui/errors.ts`, `src/ui/format.ts`.
 
 ## Gotchas
 - The repo path contains a space: quote it in shell commands.
+- Repo is owned by TheJungleJimRuss (GitHub MCP account); local git/gh push as collaborator TheJungleJimRuss-Agent.
 - Magic-link redirect URLs in Supabase must include the Pages URL and the local dev URL.
 - Vitest only picks up `src/**/*.test.ts` (node environment).
 - Supabase CLI 3.5 uses `supabase/config.jsonc` (not config.toml). RLS check: `node supabase/tests/rls-check.mjs`.
+- Hosted migrations were applied in the dashboard SQL editor, with rows added to `supabase_migrations.schema_migrations` by hand, so `supabase db push` only applies newer files. Typing into the SQL editor mangles SQL (auto-indent and auto-close): set the Monaco model value and check its hash first.
 - Local mail: Mailpit at http://127.0.0.1:54324.
 - Playwright MCP is denied in `~/.claude/settings.json` (it opened focus-stealing windows); browser checks use the built-in browser pane.
 
 ## Next steps
-- Commit the review fixes on `review-fixes` once the user approves.
 - Open decisions: magic link only works in the requesting browser (PKCE); creator leave / ownership transfer.
-- Ticket 12: hosted Supabase project, Pages URL in Site URL and redirect URLs, VITE_BASE in the Pages build.
+- Ticket 12: commit and push `.github/workflows/pages.yml`, watch the Actions run, then the live end-to-end pass at 375px and 1280px.
