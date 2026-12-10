@@ -105,7 +105,7 @@ a { color: var(--color-accent); }
 @media (pointer: coarse) { .app-nav-link { min-height: max(var(--nav-height), 44px); min-width: 44px; } }
 @media (min-width: 48rem) {
   .app-nav { position: sticky; top: 0; bottom: auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); border-top: 0; border-bottom: 1px solid var(--color-rule); box-shadow: 0 1px 4px rgb(42 38 34 / 0.06); }
-  .app-nav .app-nav-list { padding: 0 max(0px, calc(var(--space-4) - 0.9rem)); justify-content: flex-start; gap: var(--space-2); }
+  .app-nav .app-nav-list { max-width: none; margin: 0; padding: 0 var(--space-2); justify-content: flex-start; gap: var(--space-2); }
   .app-nav-list li { flex: none; }
   .app-nav-link { flex-direction: row; gap: 0.5rem; min-height: var(--nav-height-wide); padding: 0 0.9rem; font-size: 0.95rem; }
   .app-nav-link[aria-current]::before { top: auto; bottom: 0; left: 0.5rem; right: 0.5rem; border-top: 0; border-bottom: 3px solid var(--color-accent); border-radius: 3px 3px 0 0; }
