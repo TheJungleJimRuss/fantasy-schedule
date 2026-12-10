@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
-import { rememberIntendedPath, signInWithEmail, getAuthRedirectError, clearAuthRedirectError } from '../data'
+import { rememberIntendedPath, signInWithUsername, getAuthRedirectError, clearAuthRedirectError } from '../data'
 import { errText } from '../ui/errors'
 
 export function SignIn() {
   const location = useLocation()
   const [open, setOpen] = useState(false)
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [busy, setBusy] = useState(false)
   const [linkError, setLinkError] = useState(() => getAuthRedirectError()?.message ?? null)
   const [error, setError] = useState<string | null>(null)
@@ -21,7 +21,7 @@ export function SignIn() {
       // Keep the requested route (e.g. a join link) so it resumes after sign-in.
       const here = location.pathname + location.search
       if (here !== '/') rememberIntendedPath(here)
-      await signInWithEmail(email)
+      await signInWithUsername(username)
     } catch (err) {
       setError(errText(err, 'Could not sign in. Try again.'))
     } finally {
@@ -41,23 +41,26 @@ export function SignIn() {
       {open ? (
         <form onSubmit={onSubmit} className="stack" aria-labelledby="signin-h">
           <h2 id="signin-h">Sign in / Sign up</h2>
-          <p className="muted">Just your email. No password, no link to click.</p>
+          <p className="muted">Just pick a username. No password, no email.</p>
           <div className="field">
-            <label htmlFor="email">Email address</label>
+            <label htmlFor="username">Username</label>
             <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
+              id="username"
+              name="username"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               required
               autoFocus
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              aria-describedby={error ? 'email-error' : undefined}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              aria-describedby={error ? 'username-error' : undefined}
             />
           </div>
           {error && (
-            <p id="email-error" role="alert" className="error">
+            <p id="username-error" role="alert" className="error">
               {error}
             </p>
           )}

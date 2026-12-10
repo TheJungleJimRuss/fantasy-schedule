@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { signOut } from '../data'
+import { accountLabel, changeUsername, signOut } from '../data'
 import { useAuth } from '../ui/AuthContext'
 import { errText } from '../ui/errors'
 
@@ -8,6 +8,27 @@ export function Settings() {
   const [name, setName] = useState(profile?.display_name ?? '')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+
+  const [username, setUsername] = useState(() => {
+    const label = accountLabel(session?.user.email)
+    return label.includes('@') ? '' : label
+  })
+  const [userBusy, setUserBusy] = useState(false)
+  const [userMessage, setUserMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+
+  async function onUsernameSubmit(e: FormEvent) {
+    e.preventDefault()
+    setUserBusy(true)
+    setUserMessage(null)
+    try {
+      await changeUsername(username)
+      setUserMessage({ kind: 'ok', text: 'Username changed. Sign in with it from now on.' })
+    } catch (err) {
+      setUserMessage({ kind: 'error', text: errText(err, 'Could not change your username.') })
+    } finally {
+      setUserBusy(false)
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -27,7 +48,7 @@ export function Settings() {
     <main className="page">
       <h1>Your profile</h1>
       <hr className="divider" />
-      <p className="muted">Signed in as {session?.user.email}</p>
+      <p className="muted">Signed in as {accountLabel(session?.user.email)}</p>
       <form onSubmit={onSubmit} className="stack" aria-label="Change display name">
         <div className="field">
           <label htmlFor="display-name">Display name</label>
@@ -49,6 +70,37 @@ export function Settings() {
         {message && (
           <p role={message.kind === 'error' ? 'alert' : 'status'} className={message.kind === 'error' ? 'error' : 'muted'}>
             {message.text}
+          </p>
+        )}
+      </form>
+      <form onSubmit={onUsernameSubmit} className="stack" aria-label="Change username">
+        <div className="field">
+          <label htmlFor="username">Username</label>
+          <input
+            id="username"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+            maxLength={30}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </div>
+        <div className="row">
+          <button
+            type="submit"
+            className="btn"
+            disabled={userBusy || !username.trim() || username.trim().toLowerCase() === accountLabel(session?.user.email)}
+          >
+            Change username
+          </button>
+        </div>
+        {userMessage && (
+          <p role={userMessage.kind === 'error' ? 'alert' : 'status'} className={userMessage.kind === 'error' ? 'error' : 'muted'}>
+            {userMessage.text}
           </p>
         )}
       </form>

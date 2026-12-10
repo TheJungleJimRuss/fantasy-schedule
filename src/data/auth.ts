@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './client'
-import { signInWithEmailUsing } from './emailSignIn'
+import { changeUsernameUsing, signInWithEmailUsing, usernameToEmail } from './emailSignIn'
 
 const INTENDED_PATH_KEY = 'fs.intendedPath'
 
@@ -16,8 +16,20 @@ export function takeIntendedPath(): string | null {
   return p
 }
 
-export function signInWithEmail(email: string): Promise<void> {
-  return signInWithEmailUsing(supabase.auth, email)
+/** Sign in with a username (or an older account's email), creating the account if it is new. */
+export async function signInWithUsername(username: string): Promise<void> {
+  return signInWithEmailUsing(supabase.auth, usernameToEmail(username))
+}
+
+/** Change the signed-in account's username. */
+export function changeUsername(username: string): Promise<void> {
+  return changeUsernameUsing(
+    {
+      rename: async (name) => supabase.rpc('change_username', { new_username: name }),
+      signInWithPassword: (creds) => supabase.auth.signInWithPassword(creds),
+    },
+    username,
+  )
 }
 
 export async function signOut() {
