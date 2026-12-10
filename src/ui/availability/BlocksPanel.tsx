@@ -30,7 +30,7 @@ export function BlocksPanel({ userId, blocks, events, onChanged }: Props) {
   return (
     <div className="ab">
       <p className="muted">
-        Blocks are busy time that always wins over your template and extra free dates, in every group.
+        Blocks are your busy time, in every group. You count as free whenever you aren't blocked, unless an extra free date says otherwise.
       </p>
       <div className="row">
         <button type="button" className="btn btn-small" onClick={() => setDialog({ original: null, kind: 'once' })}>

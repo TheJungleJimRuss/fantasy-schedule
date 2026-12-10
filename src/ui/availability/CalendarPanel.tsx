@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Block, DateAddon, GroupEvent } from '../../data'
-import { MINUTES_PER_DAY, freeIntervals, localMinutesToDate, sliceByDay, startOfDay, toLocalMinutes, weekStart, type WeeklyRange } from '../../engine'
+import { MINUTES_PER_DAY, freeIntervals, localMinutesToDate, sliceByDay, startOfDay, toLocalMinutes, weekStart } from '../../engine'
 import { eventHeading } from '../events/eventTime'
 import { WEEKDAY_NAMES, formatClock, hourLabel, pct } from '../format'
 import { type BusyItem, blockItems, eventItems, toEngineBlock } from './calendar'
 
 interface Props {
-  weekly: WeeklyRange[]
   addons: DateAddon[]
   blocks: Block[]
   events: GroupEvent[]
@@ -41,7 +40,7 @@ function lanes(items: { start: number; end: number }[]): { lane: number; count: 
   return items.map((_, i) => ({ lane: lane[i], count: Math.max(1, ends.length) }))
 }
 
-export function CalendarPanel({ weekly, addons, blocks, events, groupNames }: Props) {
+export function CalendarPanel({ addons, blocks, events, groupNames }: Props) {
   const wide = useWide()
   const [offset, setOffset] = useState(0)
   const now = toLocalMinutes(new Date())
@@ -55,7 +54,6 @@ export function CalendarPanel({ weekly, addons, blocks, events, groupNames }: Pr
     const es = eventItems(events, groupNames, eventHeading, start, end)
     const free = freeIntervals(
       {
-        weeklyRanges: weekly,
         dateAddons: addons.map((a) => ({ start: a.starts_at, end: a.ends_at })),
         blocks: blocks.map(toEngineBlock),
         events: events.map((e) => ({ id: e.id, start: e.starts_at, end: e.ends_at })),
@@ -63,7 +61,7 @@ export function CalendarPanel({ weekly, addons, blocks, events, groupNames }: Pr
       { start, end },
     )
     return { free, busy: [...bs, ...es] as BusyItem[] }
-  }, [weekly, addons, blocks, events, groupNames, start, end])
+  }, [addons, blocks, events, groupNames, start, end])
 
   const dayIndexes = wide ? [0, 1, 2, 3, 4, 5, 6] : [selected]
   const dayName = (i: number) => WEEKDAY_NAMES[(i + 1) % 7]

@@ -17,8 +17,8 @@ export function AddonsPanel({ userId, addons, onChanged }: Props) {
   return (
     <div className="ab">
       <p className="muted">
-        Extra free time on one specific date, on top of your weekly template. If the end is at or before the start it
-        runs past midnight into the next day. Blocks still win over extra free dates.
+        Free time on one specific date that overrides your blocks, for example a day off work. If the end is at or
+        before the start it runs past midnight into the next day.
       </p>
       <p>
         <button type="button" className="btn btn-small" onClick={() => setDialog({ original: null })}>

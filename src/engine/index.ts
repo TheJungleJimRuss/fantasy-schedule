@@ -1,12 +1,10 @@
 // Scheduling engine: pure TypeScript, no React or Supabase imports.
-// Public API: freeIntervals, groupWindows, heatmap, eventConflicts, nextWindowsPage, the timeline
-// helpers, the calendar helpers (week and day math, expandBlocks, blockEventOverlaps) and the time
-// helpers. Interval helpers stay internal (see intervals.ts). Time model: see the top of time.ts.
+// Public API: freeIntervals, groupWindows, heatmap, eventConflicts, nextWindowsPage, the calendar
+// helpers (week and day math, expandBlocks, blockEventOverlaps) and the time helpers. Interval helpers stay internal (see intervals.ts). Time model: see the top of time.ts.
 import { freeFor, intersect } from './intervals'
 import type { Interval, Member, Profile, RangeInput } from './types'
 
 export type * from './types'
-export { normalizeWeeklyRanges } from './normalize'
 export {
   MINUTES_PER_DAY,
   durationBetween,
@@ -42,7 +40,6 @@ export function groupWindows(members: Member[], range: RangeInput, minLength: nu
   const [first, ...rest] = members.map((m) => freeFor(m, range))
   return rest.reduce(intersect, first).filter((w) => w.end - w.start >= minLength)
 }
-export * from './timeline'
 export { heatmap, type HeatmapBucket } from './heatmap'
 export { nextWindowsPage, type WindowsPage, type WindowsPageOptions } from './paging'
 export { eventConflicts, type MemberConflict } from './conflicts'

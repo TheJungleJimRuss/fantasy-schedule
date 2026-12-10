@@ -26,7 +26,7 @@ Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`).
 - Group page is a shell with four sections, each its own URL `/g/:groupId/:tab?` (events, free, heatmap, members; `parseGroupTab` falls back to events). Section nav is a link nav, not an ARIA tablist; Availability keeps a real tablist styled as a segmented control.
 - Home shows the next 3 Events (`nextEvents` in `src/ui/format.ts`), the groups list and a New group dialog. Booking jumps to the group's Events section.
 - UI copy follows `GLOSSARY.md` (say "Free time", never "windows").
-- The weekly template grid is its own scroll box (sticky day headings) that opens at 8 AM.
+- Availability = free all the time minus blocks; extra free dates (add-ons) override blocks; Events win over everything (`freeFor` in `src/engine/intervals.ts`). The weekly template and its drag editor are gone (2026-12-09); the `weekly_ranges` table still exists but nothing reads it. Engine tests state free time via `freeWeekly` in `src/engine/testProfiles.ts`.
 - Free-times list shows 5 Free times grouped by day, "Show more" pages in 10s (helpers in `src/ui/format.ts`).
 
 ## Gotchas

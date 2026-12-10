@@ -5,13 +5,11 @@ import {
   groupWindows,
   toLocalMinutes,
   type Member,
-  type Profile,
 } from './index'
+import { profile as prof, type TestProfile } from './testProfiles'
 
 const m = toLocalMinutes
 const iv = (a: string, b: string) => ({ start: m(a), end: m(b) })
-const empty = (): Profile => ({ weeklyRanges: [], dateAddons: [], blocks: [], events: [] })
-const prof = (p: Partial<Profile>): Profile => ({ ...empty(), ...p })
 const H = 60
 // 2026-06-01 is a Monday (weekday 1); 2026-06-07 is a Sunday (0).
 const week = iv('2026-06-01T00:00', '2026-06-08T00:00')
@@ -26,7 +24,7 @@ describe('time conversion', () => {
 
 describe('freeIntervals', () => {
   it('expands a weekly range to its weekday, clipped to the range', () => {
-    const p = prof({ weeklyRanges: [{ weekday: 1, startMinute: 18 * H, durationMinutes: 4 * H }] })
+    const p = prof({ freeWeekly: [{ weekday: 1, startMinute: 18 * H, durationMinutes: 4 * H }] })
     expect(freeIntervals(p, week)).toEqual([iv('2026-06-01T18:00', '2026-06-01T22:00')])
     expect(freeIntervals(p, iv('2026-06-01T20:00', '2026-06-01T21:00'))).toEqual([
       iv('2026-06-01T20:00', '2026-06-01T21:00'),
@@ -34,7 +32,7 @@ describe('freeIntervals', () => {
   })
 
   it('repeats weekly across several weeks', () => {
-    const p = prof({ weeklyRanges: [{ weekday: 1, startMinute: 9 * H, durationMinutes: H }] })
+    const p = prof({ freeWeekly: [{ weekday: 1, startMinute: 9 * H, durationMinutes: H }] })
     const r = freeIntervals(p, iv('2026-06-01T00:00', '2026-06-16T00:00'))
     expect(r).toEqual([
       iv('2026-06-01T09:00', '2026-06-01T10:00'),
@@ -45,19 +43,19 @@ describe('freeIntervals', () => {
 
   it('carries a weekly range across midnight into the next day', () => {
     // Friday 20:00 for 5.5h -> Saturday 01:30
-    const p = prof({ weeklyRanges: [{ weekday: 5, startMinute: 20 * H, durationMinutes: 330 }] })
+    const p = prof({ freeWeekly: [{ weekday: 5, startMinute: 20 * H, durationMinutes: 330 }] })
     expect(freeIntervals(p, week)).toEqual([iv('2026-06-05T20:00', '2026-06-06T01:30')])
   })
 
   it('carries a Sunday range over the week boundary into Monday', () => {
-    const p = prof({ weeklyRanges: [{ weekday: 0, startMinute: 23 * H, durationMinutes: 2 * H }] })
+    const p = prof({ freeWeekly: [{ weekday: 0, startMinute: 23 * H, durationMinutes: 2 * H }] })
     expect(freeIntervals(p, iv('2026-06-08T00:00', '2026-06-09T00:00'))).toEqual([
       iv('2026-06-08T00:00', '2026-06-08T01:00'),
     ])
   })
 
   it('includes the tail of a range that started before the query range', () => {
-    const p = prof({ weeklyRanges: [{ weekday: 5, startMinute: 20 * H, durationMinutes: 330 }] })
+    const p = prof({ freeWeekly: [{ weekday: 5, startMinute: 20 * H, durationMinutes: 330 }] })
     expect(freeIntervals(p, iv('2026-06-06T00:00', '2026-06-06T12:00'))).toEqual([
       iv('2026-06-06T00:00', '2026-06-06T01:30'),
     ])
@@ -65,7 +63,7 @@ describe('freeIntervals', () => {
 
   it('merges touching ranges and overlapping ranges', () => {
     const p = prof({
-      weeklyRanges: [
+      freeWeekly: [
         { weekday: 1, startMinute: 9 * H, durationMinutes: H },
         { weekday: 1, startMinute: 10 * H, durationMinutes: H },
         { weekday: 1, startMinute: 10 * H + 30, durationMinutes: 2 * H },
@@ -76,7 +74,7 @@ describe('freeIntervals', () => {
 
   it('keeps half-open edges: a gap of zero minutes merges, one minute does not', () => {
     const p = prof({
-      weeklyRanges: [
+      freeWeekly: [
         { weekday: 1, startMinute: 9 * H, durationMinutes: H },
         { weekday: 1, startMinute: 10 * H + 1, durationMinutes: H },
       ],
@@ -84,9 +82,9 @@ describe('freeIntervals', () => {
     expect(freeIntervals(p, week)).toHaveLength(2)
   })
 
-  it('adds date add-ons, including ones overlapping the template and crossing midnight', () => {
+  it('adds date add-ons, including ones overlapping free time and crossing midnight', () => {
     const p = prof({
-      weeklyRanges: [{ weekday: 1, startMinute: 18 * H, durationMinutes: 2 * H }],
+      freeWeekly: [{ weekday: 1, startMinute: 18 * H, durationMinutes: 2 * H }],
       dateAddons: [
         { start: '2026-06-01T19:00', end: '2026-06-01T23:00' },
         { start: '2026-06-03T22:00', end: '2026-06-04T01:00' },
@@ -100,7 +98,7 @@ describe('freeIntervals', () => {
 
   it('subtracts one-off blocks, including multi-day blocks', () => {
     const p = prof({
-      weeklyRanges: [1, 2, 3, 4].map((weekday) => ({ weekday, startMinute: 9 * H, durationMinutes: 8 * H })),
+      freeWeekly: [1, 2, 3, 4].map((weekday) => ({ weekday, startMinute: 9 * H, durationMinutes: 8 * H })),
       blocks: [{ kind: 'once', label: 'Trip', start: '2026-06-02T12:00', end: '2026-06-04T10:00' }],
     })
     expect(freeIntervals(p, week)).toEqual([
@@ -112,7 +110,7 @@ describe('freeIntervals', () => {
 
   it('subtracts a weekly block on several weekdays', () => {
     const p = prof({
-      weeklyRanges: [1, 2, 3].map((weekday) => ({ weekday, startMinute: 18 * H, durationMinutes: 6 * H })),
+      freeWeekly: [1, 2, 3].map((weekday) => ({ weekday, startMinute: 18 * H, durationMinutes: 6 * H })),
       blocks: [{ kind: 'weekly', label: 'Bowling', weekdays: [1, 3], startMinute: 19 * H, durationMinutes: 150 }],
     })
     expect(freeIntervals(p, week)).toEqual([
@@ -126,27 +124,40 @@ describe('freeIntervals', () => {
 
   it('applies a weekly block that crosses midnight across the weekday boundary', () => {
     const p = prof({
-      weeklyRanges: [{ weekday: 6, startMinute: 0, durationMinutes: 24 * H }],
+      freeWeekly: [{ weekday: 6, startMinute: 0, durationMinutes: 24 * H }],
       blocks: [{ kind: 'weekly', label: 'Night shift', weekdays: [5], startMinute: 22 * H, durationMinutes: 4 * H }],
     })
     // Friday 22:00 -> Saturday 02:00 removes the start of Saturday
     expect(freeIntervals(p, week)).toEqual([iv('2026-06-06T02:00', '2026-06-07T00:00')])
   })
 
-  it('lets blocks win over add-ons', () => {
+  it('lets add-ons win over blocks', () => {
     const p = prof({
-      dateAddons: [{ start: '2026-06-02T10:00', end: '2026-06-02T14:00' }],
-      blocks: [{ kind: 'once', label: 'Dentist', start: '2026-06-02T11:00', end: '2026-06-02T12:00' }],
+      dateAddons: [{ start: '2026-06-02T11:00', end: '2026-06-02T12:00' }],
+      blocks: [{ kind: 'once', label: 'Work', start: '2026-06-02T09:00', end: '2026-06-02T17:00' }],
     })
     expect(freeIntervals(p, week)).toEqual([
-      iv('2026-06-02T10:00', '2026-06-02T11:00'),
-      iv('2026-06-02T12:00', '2026-06-02T14:00'),
+      iv('2026-06-01T00:00', '2026-06-02T09:00'),
+      iv('2026-06-02T11:00', '2026-06-02T12:00'),
+      iv('2026-06-02T17:00', '2026-06-08T00:00'),
+    ])
+  })
+
+  it('lets booked Events win over add-ons', () => {
+    const p = prof({
+      freeWeekly: [],
+      dateAddons: [{ start: '2026-06-02T18:00', end: '2026-06-02T22:00' }],
+      events: [{ id: 'e1', start: '2026-06-02T19:00', end: '2026-06-02T20:00' }],
+    })
+    expect(freeIntervals(p, week)).toEqual([
+      iv('2026-06-02T18:00', '2026-06-02T19:00'),
+      iv('2026-06-02T20:00', '2026-06-02T22:00'),
     ])
   })
 
   it('subtracts busy Events', () => {
     const p = prof({
-      weeklyRanges: [{ weekday: 1, startMinute: 18 * H, durationMinutes: 4 * H }],
+      freeWeekly: [{ weekday: 1, startMinute: 18 * H, durationMinutes: 4 * H }],
       events: [{ id: 'e1', start: '2026-06-01T19:00', end: '2026-06-01T20:00' }],
     })
     expect(freeIntervals(p, week)).toEqual([
@@ -155,13 +166,22 @@ describe('freeIntervals', () => {
     ])
   })
 
-  it('excludes nothing when there is no availability', () => {
-    expect(freeIntervals(empty(), week)).toEqual([])
+  it('is free the whole time when there are no blocks', () => {
+    expect(freeIntervals(prof(), week)).toEqual([week])
+  })
+
+  it('is never free when blocked the whole time', () => {
+    expect(freeIntervals(prof({ freeWeekly: [] }), week)).toEqual([])
+  })
+
+  it('subtracts a block from otherwise free time', () => {
+    const p = prof({ blocks: [{ kind: 'weekly', label: 'Sleep', weekdays: [0, 1, 2, 3, 4, 5, 6], startMinute: 23 * H, durationMinutes: 8 * H }] })
+    expect(freeIntervals(p, iv('2026-06-01T00:00', '2026-06-02T00:00'))).toEqual([iv('2026-06-01T07:00', '2026-06-01T23:00')])
   })
 
   it('ignores zero-length and inverted inputs', () => {
     const p = prof({
-      weeklyRanges: [{ weekday: 1, startMinute: 9 * H, durationMinutes: 0 }],
+      freeWeekly: [{ weekday: 1, startMinute: 9 * H, durationMinutes: 0 }],
       dateAddons: [{ start: '2026-06-02T10:00', end: '2026-06-02T09:00' }],
     })
     expect(freeIntervals(p, week)).toEqual([])
@@ -172,7 +192,7 @@ describe('DST days', () => {
   // The model is wall-clock, so these days are exactly like any other.
   const range = (a: string, b: string) => iv(a, b)
   const weekly = (weekday: number) =>
-    prof({ weeklyRanges: [{ weekday, startMinute: 1 * H, durationMinutes: 3 * H }] })
+    prof({ freeWeekly: [{ weekday, startMinute: 1 * H, durationMinutes: 3 * H }] })
 
   it('Europe spring forward 2026-03-29 (Sunday): 1:00-4:00 stays 180 minutes', () => {
     const r = freeIntervals(weekly(0), range('2026-03-28T00:00', '2026-03-31T00:00'))
@@ -196,11 +216,11 @@ describe('DST days', () => {
   })
 
   it('keeps a midnight-crossing range and a weekly cadence across the DST week intact', () => {
-    const p = prof({ weeklyRanges: [{ weekday: 6, startMinute: 23 * H, durationMinutes: 3 * H }] })
+    const p = prof({ freeWeekly: [{ weekday: 6, startMinute: 23 * H, durationMinutes: 3 * H }] })
     expect(freeIntervals(p, range('2026-03-28T00:00', '2026-04-03T00:00'))).toEqual([
       iv('2026-03-28T23:00', '2026-03-29T02:00'),
     ])
-    const q = prof({ weeklyRanges: [{ weekday: 1, startMinute: 9 * H, durationMinutes: H }] })
+    const q = prof({ freeWeekly: [{ weekday: 1, startMinute: 9 * H, durationMinutes: H }] })
     expect(freeIntervals(q, range('2026-03-23T00:00', '2026-04-07T00:00'))).toEqual([
       iv('2026-03-23T09:00', '2026-03-23T10:00'),
       iv('2026-03-30T09:00', '2026-03-30T10:00'),
@@ -209,14 +229,14 @@ describe('DST days', () => {
   })
 
   it('a full wall-clock day across DST is 1440 minutes', () => {
-    const p = prof({ weeklyRanges: [{ weekday: 0, startMinute: 0, durationMinutes: 24 * H }] })
+    const p = prof({ freeWeekly: [{ weekday: 0, startMinute: 0, durationMinutes: 24 * H }] })
     const [r] = freeIntervals(p, range('2026-03-29T00:00', '2026-03-30T00:00'))
     expect(r.end - r.start).toBe(1440)
   })
 })
 
 describe('groupWindows', () => {
-  const member = (id: string, p: Partial<Profile>): Member => ({ id, ...prof(p) })
+  const member = (id: string, p: TestProfile): Member => ({ id, ...prof(p) })
   const evening = (weekday: number, startH: number, hours: number) => ({
     weekday,
     startMinute: startH * H,
@@ -224,8 +244,8 @@ describe('groupWindows', () => {
   })
 
   it('returns the intersection of all members, sorted by start', () => {
-    const a = member('a', { weeklyRanges: [evening(1, 18, 5), evening(2, 9, 8)] })
-    const b = member('b', { weeklyRanges: [evening(1, 20, 4), evening(2, 12, 2)] })
+    const a = member('a', { freeWeekly: [evening(1, 18, 5), evening(2, 9, 8)] })
+    const b = member('b', { freeWeekly: [evening(1, 20, 4), evening(2, 12, 2)] })
     expect(groupWindows([a, b], week, 0)).toEqual([
       iv('2026-06-01T20:00', '2026-06-01T23:00'),
       iv('2026-06-02T12:00', '2026-06-02T14:00'),
@@ -233,15 +253,20 @@ describe('groupWindows', () => {
   })
 
   it('filters by minimum length, keeping a window exactly at the boundary', () => {
-    const a = member('a', { weeklyRanges: [evening(1, 18, 2), evening(2, 18, 3)] })
+    const a = member('a', { freeWeekly: [evening(1, 18, 2), evening(2, 18, 3)] })
     expect(groupWindows([a], week, 120)).toHaveLength(2)
     expect(groupWindows([a], week, 121)).toEqual([iv('2026-06-02T18:00', '2026-06-02T21:00')])
     expect(groupWindows([a], week, 181)).toEqual([])
   })
 
-  it('gives no windows when a member has no availability', () => {
-    const a = member('a', { weeklyRanges: [evening(1, 18, 5)] })
-    expect(groupWindows([a, member('b', {})], week, 0)).toEqual([])
+  it('gives no windows when a member is blocked the whole time', () => {
+    const a = member('a', { freeWeekly: [evening(1, 18, 5)] })
+    expect(groupWindows([a, member('b', { freeWeekly: [] })], week, 0)).toEqual([])
+  })
+
+  it('treats a member with no blocks as always free', () => {
+    const a = member('a', { freeWeekly: [evening(1, 18, 5)] })
+    expect(groupWindows([a, member('b', {})], week, 0)).toEqual([iv('2026-06-01T18:00', '2026-06-01T23:00')])
   })
 
   it('gives no windows for an empty group', () => {
@@ -249,9 +274,9 @@ describe('groupWindows', () => {
   })
 
   it('treats an Event from another group as busy for that member', () => {
-    const a = member('a', { weeklyRanges: [evening(1, 18, 5)] })
+    const a = member('a', { freeWeekly: [evening(1, 18, 5)] })
     const b = member('b', {
-      weeklyRanges: [evening(1, 18, 5)],
+      freeWeekly: [evening(1, 18, 5)],
       events: [{ id: 'other-group', start: '2026-06-01T19:00', end: '2026-06-01T21:00' }],
     })
     expect(groupWindows([a, b], week, 0)).toEqual([
@@ -261,14 +286,14 @@ describe('groupWindows', () => {
   })
 
   it('treats touching availability from different members as no overlap', () => {
-    const a = member('a', { weeklyRanges: [evening(1, 9, 1)] })
-    const b = member('b', { weeklyRanges: [evening(1, 10, 1)] })
+    const a = member('a', { freeWeekly: [evening(1, 9, 1)] })
+    const b = member('b', { freeWeekly: [evening(1, 10, 1)] })
     expect(groupWindows([a, b], week, 0)).toEqual([])
   })
 
   it('works across DST days with minute precision', () => {
-    const a = member('a', { weeklyRanges: [{ weekday: 0, startMinute: 60, durationMinutes: 180 }] })
-    const b = member('b', { weeklyRanges: [{ weekday: 0, startMinute: 120, durationMinutes: 240 }] })
+    const a = member('a', { freeWeekly: [{ weekday: 0, startMinute: 60, durationMinutes: 180 }] })
+    const b = member('b', { freeWeekly: [{ weekday: 0, startMinute: 120, durationMinutes: 240 }] })
     expect(groupWindows([a, b], iv('2026-03-29T00:00', '2026-03-30T00:00'), 120)).toEqual([
       iv('2026-03-29T02:00', '2026-03-29T04:00'),
     ])

@@ -1,5 +1,5 @@
 import { MINUTES_PER_DAY, dayOf, toLocalMinutes, weekdayOfDay } from './time'
-import type { Block, Interval, Profile, RangeInput, WeeklyRange } from './types'
+import type { Block, Interval, Profile, RangeInput } from './types'
 
 /** Sort, drop empty/inverted intervals, merge overlapping and touching ones. */
 export function normalise(list: Interval[]): Interval[] {
@@ -68,9 +68,6 @@ export function expandWeekly(
   return out
 }
 
-const weeklyItems = (r: WeeklyRange[]) =>
-  r.map((x) => ({ weekdays: [x.weekday], startMinute: x.startMinute, durationMinutes: x.durationMinutes }))
-
 /** Concrete busy intervals of each block touching `range`, tagged with the index of the block they came from. */
 export function blockOccurrences(blocks: Block[], range: Interval): (Interval & { block: number })[] {
   return blocks.flatMap((b, block) =>
@@ -86,16 +83,18 @@ export function blockOccurrences(blocks: Block[], range: Interval): (Interval & 
 const blockIntervals = (blocks: Block[], range: Interval): Interval[] =>
   blockOccurrences(blocks, range).map(({ start, end }) => ({ start, end }))
 
-/** Free intervals for one profile within `range`: (template + add-ons) - (blocks + Events). */
+/**
+ * Free intervals for one profile within `range`: everything not covered by a block, plus add-ons
+ * (which win over blocks), minus booked Events (which win over everything).
+ */
 export function freeFor(profile: Profile, rangeInput: RangeInput): Interval[] {
   const range = toRange(rangeInput)
+  if (range.end <= range.start) return []
+  const unblocked = subtract([range], normalise(blockIntervals(profile.blocks, range)))
   const available = normalise([
-    ...expandWeekly(weeklyItems(profile.weeklyRanges), range),
+    ...unblocked,
     ...profile.dateAddons.map((a) => ({ start: toLocalMinutes(a.start), end: toLocalMinutes(a.end) })),
   ])
-  const busy = normalise([
-    ...blockIntervals(profile.blocks, range),
-    ...profile.events.map((e) => ({ start: toLocalMinutes(e.start), end: toLocalMinutes(e.end) })),
-  ])
-  return intersect(subtract(available, busy), normalise([range]))
+  const busy = normalise(profile.events.map((e) => ({ start: toLocalMinutes(e.start), end: toLocalMinutes(e.end) })))
+  return intersect(subtract(available, busy), [range])
 }

@@ -1,61 +1,44 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  createWeeklyRange,
-  deleteWeeklyRange,
   listBlocks,
   listDateAddons,
   listMyEvents,
   listMyGroups,
-  listWeeklyRanges,
   type Block,
   type DateAddon,
   type GroupEvent,
-  type WeeklyRange as WeeklyRow,
 } from '../data'
-import { normalizeWeeklyRanges, type WeeklyRange } from '../engine'
 import { useAuth } from '../ui/AuthContext'
 import { AddonsPanel } from '../ui/availability/AddonsPanel'
 import { BlocksPanel } from '../ui/availability/BlocksPanel'
 import { CalendarPanel } from '../ui/availability/CalendarPanel'
-import { WeeklyTemplateEditor } from '../ui/WeeklyTemplateEditor'
 import { errText } from '../ui/errors'
 
 const TABS = [
-  { id: 'weekly', label: 'Weekly template' },
-  { id: 'addons', label: 'Extra free dates' },
   { id: 'blocks', label: 'Blocks' },
+  { id: 'addons', label: 'Extra free dates' },
   { id: 'calendar', label: 'My calendar' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
-const toEngine = (r: WeeklyRow): WeeklyRange => ({
-  weekday: r.weekday,
-  startMinute: r.start_minute,
-  durationMinutes: r.duration_minutes,
-})
-const key = (r: WeeklyRange) => `${r.weekday}:${r.startMinute}:${r.durationMinutes}`
-
 export function Availability() {
   const { session } = useAuth()
   const userId = session!.user.id
-  const [rows, setRows] = useState<WeeklyRow[] | null>(null)
   const [addons, setAddons] = useState<DateAddon[] | null>(null)
   const [blocks, setBlocks] = useState<Block[] | null>(null)
   const [events, setEvents] = useState<GroupEvent[]>([])
   const [groupNames, setGroupNames] = useState<Map<string, string>>(new Map())
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [tab, setTab] = useState<TabId>('weekly')
+  const [tab, setTab] = useState<TabId>('blocks')
 
   const load = useCallback(async () => {
     try {
-      const [w, a, b, ev, groups] = await Promise.all([
-        listWeeklyRanges([userId]),
+      const [a, b, ev, groups] = await Promise.all([
         listDateAddons([userId]),
         listBlocks([userId]),
         listMyEvents(),
         listMyGroups(),
       ])
-      setRows(w)
       setAddons(a)
       setBlocks(b)
       setEvents(ev)
@@ -70,34 +53,10 @@ export function Availability() {
     void load()
   }, [load])
 
-  /** Merge, then store only the difference from what is saved. */
-  async function save(next: WeeklyRange[]) {
-    const wanted = normalizeWeeklyRanges(next)
-    const current = rows ?? []
-    const wantedKeys = new Set(wanted.map(key))
-    const currentKeys = new Set(current.map((r) => key(toEngine(r))))
-    try {
-      await Promise.all(current.filter((r) => !wantedKeys.has(key(toEngine(r)))).map((r) => deleteWeeklyRange(r.id)))
-      await Promise.all(
-        wanted
-          .filter((r) => !currentKeys.has(key(r)))
-          .map((r) =>
-            createWeeklyRange({
-              profile_id: userId,
-              weekday: r.weekday,
-              start_minute: r.startMinute,
-              duration_minutes: r.durationMinutes,
-            }),
-          ),
-      )
-    } finally {
-      await load()
-    }
-  }
-
   return (
     <main className="page">
       <h1>Your availability</h1>
+      <p className="muted">You count as free any time you haven't blocked. Add blocks for work, sleep and plans.</p>
       <hr className="divider" />
       {loadError && (
         <p role="alert" className="error">
@@ -130,16 +89,14 @@ export function Availability() {
         ))}
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="ab-panel">
-        {rows === null || addons === null || blocks === null ? (
+        {addons === null || blocks === null ? (
           loadError ? null : <p role="status">Loading…</p>
-        ) : tab === 'weekly' ? (
-          <WeeklyTemplateEditor ranges={rows.map(toEngine)} onChange={save} />
         ) : tab === 'addons' ? (
           <AddonsPanel userId={userId} addons={addons} onChanged={load} />
         ) : tab === 'blocks' ? (
           <BlocksPanel userId={userId} blocks={blocks} events={events} onChanged={load} />
         ) : (
-          <CalendarPanel weekly={rows.map(toEngine)} addons={addons} blocks={blocks} events={events} groupNames={groupNames} />
+          <CalendarPanel addons={addons} blocks={blocks} events={events} groupNames={groupNames} />
         )}
       </div>
     </main>

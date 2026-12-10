@@ -4,7 +4,7 @@
 
 **Member**: A person who belongs to a Group.
 
-**Availability**: A person's own record of when they can play: a weekly pattern plus one-off additions (add-ons) and exceptions (blocks). It belongs to the person, not to any Group.
+**Availability**: A person's own record of when they can play. They count as free all the time except their blocks (one-off or weekly busy time); extra free dates (add-ons) override blocks, and booked Events are always busy. It belongs to the person, not to any Group.
 
 **Free time**: A stretch of time when every Member of a Group is available. Shown as a list in a Group's Free times tab. (Called a "window" in code.)
 _Avoid_: window (in anything user-facing), slot.

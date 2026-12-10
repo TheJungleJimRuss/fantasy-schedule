@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { eventConflicts, toLocalMinutes, type Member } from './index'
+import { profile, type TestProfile } from './testProfiles'
 
 const m = toLocalMinutes
 const H = 60
 // 2026-06-01 is a Monday (weekday 1).
-const mem = (id: string, p: Partial<Member> = {}): Member => ({
-  id,
-  weeklyRanges: [{ weekday: 1, startMinute: 0, durationMinutes: 24 * H }],
-  dateAddons: [],
-  blocks: [],
-  events: [],
-  ...p,
-})
+const mem = (id: string, p: TestProfile = {}): Member => ({ id, ...profile(p) })
 const ev = { id: 'e1', start: '2026-06-01T19:00', end: '2026-06-01T21:00' }
 const iv = (s: string, e: string) => ({ start: m(s), end: m(e) })
 
@@ -31,8 +25,8 @@ describe('eventConflicts', () => {
     expect(eventConflicts(ev, [a])).toEqual([{ memberId: 'a', intervals: [iv('2026-06-01T19:00', '2026-06-01T19:30')] }])
   })
 
-  it('counts a template gap and a weekly block', () => {
-    const gap = mem('g', { weeklyRanges: [{ weekday: 1, startMinute: 8 * H, durationMinutes: 11 * H + 30 }] }) // free until 19:30
+  it('counts time outside a free stretch and a weekly block', () => {
+    const gap = mem('g', { freeWeekly: [{ weekday: 1, startMinute: 8 * H, durationMinutes: 11 * H + 30 }] }) // free until 19:30
     const wk = mem('w', { blocks: [{ kind: 'weekly', weekdays: [1], startMinute: 20 * H, durationMinutes: 60 }] })
     expect(eventConflicts(ev, [gap, wk])).toEqual([
       { memberId: 'g', intervals: [iv('2026-06-01T19:30', '2026-06-01T21:00')] },
@@ -52,8 +46,8 @@ describe('eventConflicts', () => {
 
   it('handles an Event crossing midnight', () => {
     const night = { id: 'n', start: '2026-06-01T23:00', end: '2026-06-02T01:00' }
-    // Monday-only template: free until midnight, not free on Tuesday.
-    const a = mem('a')
+    // Free all of Monday, not on Tuesday.
+    const a = mem('a', { freeWeekly: [{ weekday: 1, startMinute: 0, durationMinutes: 24 * H }] })
     expect(eventConflicts(night, [a])).toEqual([{ memberId: 'a', intervals: [iv('2026-06-02T00:00', '2026-06-02T01:00')] }])
   })
 })

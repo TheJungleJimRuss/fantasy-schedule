@@ -16,13 +16,6 @@ export interface RangeInput {
   end: LocalTime
 }
 
-/** Weekday is 0-6 with 0 = Sunday (matches JS Date.getDay()). */
-export interface WeeklyRange {
-  weekday: number
-  startMinute: number
-  durationMinutes: number
-}
-
 export interface DateAddon {
   start: LocalTime
   end: LocalTime
@@ -52,8 +45,8 @@ export interface BusyEvent {
   end: LocalTime
 }
 
+/** Free all the time except blocks; add-ons win over blocks; booked Events win over everything. */
 export interface Profile {
-  weeklyRanges: WeeklyRange[]
   dateAddons: DateAddon[]
   blocks: Block[]
   events: BusyEvent[]

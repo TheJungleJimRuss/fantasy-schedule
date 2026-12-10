@@ -1,25 +1,11 @@
 import { supabase } from './client'
-import type { Block, DateAddon, WeeklyRange } from './types'
+import type { Block, DateAddon } from './types'
 import { unwrap } from './util'
 
-type NewWeeklyRange = Omit<WeeklyRange, 'id'>
 type NewDateAddon = Omit<DateAddon, 'id'>
 type NewBlock = Omit<Block, 'id'>
 
 // profile_ids: one or many (a group's members). RLS limits what comes back.
-export async function listWeeklyRanges(profileIds: string[]): Promise<WeeklyRange[]> {
-  return unwrap(await supabase.from('weekly_ranges').select('*').in('profile_id', profileIds))
-}
-export async function createWeeklyRange(r: NewWeeklyRange): Promise<WeeklyRange> {
-  return unwrap(await supabase.from('weekly_ranges').insert(r).select().single())
-}
-export async function updateWeeklyRange(id: string, r: Partial<NewWeeklyRange>): Promise<WeeklyRange> {
-  return unwrap(await supabase.from('weekly_ranges').update(r).eq('id', id).select().single())
-}
-export async function deleteWeeklyRange(id: string): Promise<void> {
-  unwrap(await supabase.from('weekly_ranges').delete().eq('id', id))
-}
-
 export async function listDateAddons(profileIds: string[]): Promise<DateAddon[]> {
   return unwrap(await supabase.from('date_addons').select('*').in('profile_id', profileIds))
 }
