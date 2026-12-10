@@ -1,7 +1,7 @@
 # Project notes
 
 ## Status
-2026-12-09: UI/UX refresh built (spec `.agents/issues/ui-refresh/`), verified locally, not yet committed or deployed. Group Scheduler MVP is live at https://thejunglejimruss.github.io/fantasy-schedule/ (hosted Supabase `ifkoohbayfkolwavgpru`); ticket 12 done, live E2E passed. History in `NOTES_ARCHIVE.md`.
+2026-12-09: Layout redesign (spec `.agents/issues/layout-redesign/`, tickets 01–05) built, verified locally at 375/768/1440 and committed; not yet deployed. Group Scheduler MVP is live at https://thejunglejimruss.github.io/fantasy-schedule/ (hosted Supabase `ifkoohbayfkolwavgpru`); ticket 12 done, live E2E passed. History in `NOTES_ARCHIVE.md`.
 
 ## Current goal
 Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`). MVP built and deployed. Next goal not chosen yet.
@@ -22,9 +22,12 @@ Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`).
 - Hosted Supabase: project ref `ifkoohbayfkolwavgpru` (free org "TheJungleJimRuss's Org"). Repo variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the publishable `sb_publishable_…` key; legacy anon keys retire in 2027).
 - Calendar/time math lives in the engine (`src/engine/calendar.ts`, `time.ts`); UI uses `src/ui/Modal.tsx`, `src/ui/errors.ts`, `src/ui/format.ts`.
 
-- Signed-in screens share a sticky `AppHeader` (rendered by AppGate); no "Back to home" links. Wide pages (group, availability) widen the header via `body:has(...)` in theme.css.
+- Signed-in screens share `AppNav` (rendered by AppGate): a fixed bottom bar below 48rem, a sticky top bar from 48rem. Routes with `handle: { focused: true }` (Join) hide it. Groups is `aria-current="true"` inside a Group.
+- Group page is a shell with four sections, each its own URL `/g/:groupId/:tab?` (events, free, heatmap, members; `parseGroupTab` falls back to events). Section nav is a link nav, not an ARIA tablist; Availability keeps a real tablist styled as a segmented control.
+- Home shows the next 3 Events (`nextEvents` in `src/ui/format.ts`), the groups list and a New group dialog. Booking jumps to the group's Events section.
+- UI copy follows `GLOSSARY.md` (say "Free time", never "windows").
 - The weekly template grid is its own scroll box (sticky day headings) that opens at 8 AM.
-- Free-times list shows 5 windows grouped by day, "Show more" pages in 10s (helpers in `src/ui/format.ts`).
+- Free-times list shows 5 Free times grouped by day, "Show more" pages in 10s (helpers in `src/ui/format.ts`).
 
 ## Gotchas
 - The repo path contains a space: quote it in shell commands.
