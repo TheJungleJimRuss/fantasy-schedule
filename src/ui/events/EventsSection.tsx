@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { GroupEvent } from '../../data'
 import { CancelEventDialog, EventDialog } from './EventDialog'
 import { formatSpan } from '../format'
@@ -14,7 +15,12 @@ export function EventsSection({ events, canBook, onChanged, groupId, names }: { 
     <section aria-labelledby="events-h">
       <h2 id="events-h">Upcoming events</h2>
       {events.length === 0 ? (
-        <p className="muted">No upcoming events.</p>
+        <div className="events-empty">
+          <p className="muted">No upcoming events yet. Pick one of the group's Free times to book the first one.</p>
+          <Link to={`/g/${groupId}/free`} className="btn btn-link">
+            Find a time
+          </Link>
+        </div>
       ) : (
         <ul className="plain events" aria-label="Upcoming events">
           {events.map((e) => (

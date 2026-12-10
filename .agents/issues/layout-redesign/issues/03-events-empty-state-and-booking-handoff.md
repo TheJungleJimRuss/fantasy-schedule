@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Group tabs with addresses)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Empty Events shows a plain-language prompt and a "Find a time" link to `/g/:groupId/free`
 - [ ] Saving the booking dialog from Free times goes to the Events section and the new Event shows there

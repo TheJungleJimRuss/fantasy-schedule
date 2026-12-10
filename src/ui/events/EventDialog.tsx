@@ -41,7 +41,7 @@ export function EventDialog({ target, onClose, onSaved }: { target: EventDialogT
   }
 
   return (
-    <Modal title={booking ? 'Book this window' : 'Edit Event'} onClose={onClose}>
+    <Modal title={booking ? 'Book this time' : 'Edit Event'} onClose={onClose}>
       <form onSubmit={submit} className="stack" noValidate>
         <div className="field">
           <label htmlFor="ev-start">Start</label>
