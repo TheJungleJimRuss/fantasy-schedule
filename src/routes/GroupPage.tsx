@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { EventDialog, type EventDialogTarget } from '../ui/events/EventDialog'
-import { EventsSection } from '../ui/events/EventsSection'
 import { useAuth } from '../ui/AuthContext'
-import { formatDuration } from '../ui/format'
-import { WindowsList } from '../ui/windows/WindowsList'
-import { HeatmapSection } from '../ui/heatmap/Heatmap'
-import { GroupSettings } from '../ui/group/GroupSettings'
-import { LeaveGroup } from '../ui/group/LeaveGroup'
+import { GroupSectionNav } from '../ui/group/GroupSectionNav'
+import { EventsPanel, FreeTimesPanel, HeatmapPanel, MembersPanel } from '../ui/group/GroupPanels'
+import { parseGroupTab, type GroupTab } from '../ui/groupTab'
 import { loadGroupSnapshot, type GroupSnapshot } from '../ui/groupData'
 import { errText } from '../ui/errors'
 
 type State = { kind: 'loading' } | { kind: 'missing' } | { kind: 'error'; message: string } | { kind: 'ready'; snap: GroupSnapshot }
 
 export function GroupPage() {
-  const { groupId = '' } = useParams()
+  const { groupId = '', tab } = useParams()
   const { session } = useAuth()
   const userId = session!.user.id
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -72,105 +69,39 @@ export function GroupPage() {
       </main>
     )
   }
-  return <GroupView snap={state.snap} reload={load} minLength={minLength} setMinLength={setMinLength} />
+  return <GroupView snap={state.snap} tab={parseGroupTab(tab)} reload={load} minLength={minLength} setMinLength={setMinLength} />
 }
 
-function GroupView({ snap, reload, minLength, setMinLength }: { snap: GroupSnapshot; reload: () => Promise<void>; minLength: number; setMinLength: (n: number) => void }) {
-  const { group, names, joinToken, events, canBook } = snap
+function GroupView({ snap, tab, reload, minLength, setMinLength }: { snap: GroupSnapshot; tab: GroupTab; reload: () => Promise<void>; minLength: number; setMinLength: (n: number) => void }) {
+  const { group } = snap
+  const navigate = useNavigate()
   const [booking, setBooking] = useState<EventDialogTarget | null>(null)
-  const [view, setView] = useState<'times' | 'grid'>('times') // narrow screens only
 
   return (
-    <main className="page">
-      <h1>{group.name}</h1>
-      <hr className="divider" />
-
-      <section aria-labelledby="members-h">
-        <h2 id="members-h">Members</h2>
-        <ul className="plain chips">
-          {names.map((n) => (
-            <li key={n.id}>{n.name}</li>
-          ))}
-        </ul>
-      </section>
-
-      <EventsSection events={events} canBook={canBook} onChanged={() => void reload()} groupId={group.id} names={names} />
-
-      {/* Narrow screens stack the two views; a switch shows one at a time so neither buries the other. */}
-      <div className="view-switch" role="group" aria-label="Show">
-        <button type="button" aria-pressed={view === 'times'} onClick={() => setView('times')}>
-          Free times
-        </button>
-        <button type="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>
-          Who&rsquo;s free
-        </button>
-      </div>
-      <div className="group-split" data-view={view}>
-      <section aria-labelledby="windows-h" className="windows-col">
-        <h2 id="windows-h">When everyone is free</h2>
-        <div className="field">
-          <label htmlFor="min-length">Minimum length: {formatDuration(minLength)}</label>
-          <input
-            id="min-length"
-            type="range"
-            min={15}
-            max={480}
-            step={15}
-            value={minLength}
-            onChange={(e) => setMinLength(Number(e.target.value))}
-            aria-valuetext={formatDuration(minLength)}
-          />
+    <main className="page group-page">
+      <div className="group-head">
+        <div className="group-title">
+          <Link to="/" className="group-back" aria-label="Back to groups">
+            <span aria-hidden="true">←</span>
+          </Link>
+          <h1>{group.name}</h1>
         </div>
-        <WindowsList
-          snap={snap}
-          minLength={minLength}
-          onBook={(w) => setBooking({ kind: 'book', groupId: group.id, window: { start: w.start, end: w.end } })}
+        <GroupSectionNav groupId={group.id} current={tab} />
+      </div>
+      {tab === 'events' && <EventsPanel snap={snap} reload={reload} />}
+      {tab === 'free' && <FreeTimesPanel snap={snap} minLength={minLength} setMinLength={setMinLength} onBook={setBooking} />}
+      {tab === 'heatmap' && <HeatmapPanel snap={snap} />}
+      {tab === 'members' && <MembersPanel snap={snap} reload={reload} />}
+      {booking && (
+        <EventDialog
+          target={booking}
+          onClose={() => setBooking(null)}
+          onSaved={() => {
+            void reload()
+            navigate(`/g/${group.id}/events`) // a push, so Back returns to Free times
+          }}
         />
-      </section>
-      <HeatmapSection groupId={group.id} names={names} version={snap} />
-      </div>
-
-      <details className="settings-card">
-        <summary>Invite &amp; settings</summary>
-        <div className="settings-body">
-          {joinToken && <ShareLink token={joinToken} />}
-          {snap.isCreator ? <GroupSettings snap={snap} onChanged={reload} /> : <LeaveGroup group={group} />}
-        </div>
-      </details>
-      {booking && <EventDialog target={booking} onClose={() => setBooking(null)} onSaved={() => void reload()} />}
+      )}
     </main>
-  )
-}
-
-function ShareLink({ token }: { token: string }) {
-  const [copied, setCopied] = useState<'ok' | 'fail' | null>(null)
-  const link = `${window.location.origin}${import.meta.env.BASE_URL}#/join/${token}`
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link)
-      setCopied('ok')
-    } catch {
-      setCopied('fail')
-    }
-  }
-
-  return (
-    <section aria-labelledby="share-h">
-      <h2 id="share-h">Invite friends</h2>
-      <div className="field">
-        <label htmlFor="share-link">Join link</label>
-        <input id="share-link" type="text" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
-      </div>
-      <div className="row share-row">
-        <button type="button" className="btn btn-secondary" onClick={() => void copy()}>
-          Copy link
-        </button>
-        <span role="status" className="muted">
-          {copied === 'ok' && 'Link copied.'}
-          {copied === 'fail' && 'Could not copy. Select the link and copy it manually.'}
-        </span>
-      </div>
-    </section>
   )
 }

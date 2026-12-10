@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (App navigation bar)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Pure helper `parseGroupTab(segment)` with Vitest tests: each valid tab, undefined, empty string and an unknown value (unknown → `events`)
 - [ ] The Group shell owns data loading, the header, the section nav and the booking dialog; the four sections reuse the existing components
