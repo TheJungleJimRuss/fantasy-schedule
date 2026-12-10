@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { createDateAddon, deleteDateAddon, updateDateAddon, type DateAddon } from '../../data'
-import { endDateFor, joinLocal, splitLocal, toLocalMinutes } from '../../engine'
+import { fromLocalMinutes, startOfDay, toLocalMinutes } from '../../engine'
 import { errText } from '../errors'
-import { formatDay, formatSpan } from '../format'
+import { formatSpan } from '../format'
 import { Modal } from '../Modal'
+import { TimeRangeFields } from '../TimeRangeFields'
 
 interface Props {
   userId: string
@@ -17,8 +18,8 @@ export function AddonsPanel({ userId, addons, onChanged }: Props) {
   return (
     <div className="ab">
       <p className="muted">
-        Free time on one specific date that overrides your blocks, for example a day off work. If the end is at or
-        before the start it runs past midnight into the next day.
+        Free time on one specific date that overrides your blocks, for example a day off work. It can run past midnight
+        into the next day.
       </p>
       <p>
         <button type="button" className="btn btn-small" onClick={() => setDialog({ original: null })}>
@@ -52,12 +53,13 @@ export function AddonsPanel({ userId, addons, onChanged }: Props) {
 }
 
 function AddonDialog({ userId, original, onClose, onChanged }: { userId: string; original: DateAddon | null; onClose: () => void; onChanged: () => Promise<void> }) {
-  const [date, setDate] = useState(original ? splitLocal(original.starts_at).date : '')
-  const [start, setStart] = useState(original ? splitLocal(original.starts_at).time : '18:00')
-  const [end, setEnd] = useState(original ? splitLocal(original.ends_at).time : '22:00')
+  const [range, setRange] = useState(() => {
+    if (original) return { start: toLocalMinutes(original.starts_at), end: toLocalMinutes(original.ends_at) }
+    const today = startOfDay(new Date())
+    return { start: today + 18 * 60, end: today + 22 * 60 }
+  })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const crosses = !!date && !!start && !!end && end <= start
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true)
@@ -74,28 +76,15 @@ function AddonDialog({ userId, original, onClose, onChanged }: { userId: string;
 
   function submit(ev: FormEvent) {
     ev.preventDefault()
-    if (!date) return setError('Choose a date.')
-    if (!start || !end) return setError('Enter a start and an end time.')
-    const fields = { starts_at: joinLocal(date, start), ends_at: joinLocal(endDateFor(date, start, end), end) }
+    if (range.end <= range.start) return setError('The end must be after the start.')
+    const fields = { starts_at: fromLocalMinutes(range.start), ends_at: fromLocalMinutes(range.end) }
     void run(() => (original ? updateDateAddon(original.id, fields) : createDateAddon({ profile_id: userId, ...fields })))
   }
 
   return (
     <Modal title={original ? 'Edit extra free date' : 'Add extra free date'} onClose={onClose}>
       <form onSubmit={submit} className="tl-form" noValidate>
-        <div className="field">
-          <label htmlFor="ad-date">Date</label>
-          <input id="ad-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="ad-start">Start time</label>
-          <input id="ad-start" type="time" required step={60} value={start} onChange={(e) => setStart(e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="ad-end">End time</label>
-          <input id="ad-end" type="time" required step={60} value={end} onChange={(e) => setEnd(e.target.value)} />
-        </div>
-        {crosses && <p className="muted">Ends the next day ({formatDay(toLocalMinutes(joinLocal(endDateFor(date, start, end), '00:00')))}).</p>}
+        <TimeRangeFields id="ad" value={range} onChange={setRange} />
         {error && (
           <p role="alert" className="error">
             {error}

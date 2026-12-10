@@ -124,7 +124,7 @@ section + section { margin-top: var(--space-4); }
 
 /* === forms === */
 .field label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
-.field input {
+.field input, .field select {
   width: 100%;
   font: inherit;
   padding: 0.6rem 0.75rem;
@@ -134,7 +134,14 @@ section + section { margin-top: var(--space-4); }
   border: 1px solid var(--color-ink-muted);
   border-radius: var(--radius);
 }
-.field input:hover { border-color: var(--color-ink); }
+.field input:hover, .field select:hover { border-color: var(--color-ink); }
+/* TimeRangeFields: date on its own row, start and end side by side, then the read-back summary. */
+.when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.when > .when-date, .when > .when-later, .when > p { grid-column: 1 / -1; }
+.when-multi > .when-date { grid-column: auto; }
+.when > p { margin: 0; }
+.when-summary { font-size: 0.9rem; }
+@media (max-width: 30rem) { .when { grid-template-columns: minmax(0, 1fr); } }
 .field input[type="range"] { padding: 0; min-height: 2.75rem; accent-color: var(--color-accent); }
 .field input[readonly] { color: var(--color-ink-muted); }
 .field textarea { width: 100%; font: inherit; padding: 0.6rem 0.75rem; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-ink-muted); border-radius: var(--radius); }

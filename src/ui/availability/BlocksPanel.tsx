@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { BLOCK_COLORS, createBlock, deleteBlock, updateBlock, type Block, type BlockColor, type GroupEvent } from '../../data'
-import { MINUTES_PER_DAY, blockEventOverlaps, durationBetween, endMinuteOf, fromLocalMinutes, toLocalMinutes } from '../../engine'
+import { MINUTES_PER_DAY, blockEventOverlaps, fromLocalMinutes, toLocalMinutes } from '../../engine'
 import { errText } from '../errors'
 import { eventHeading } from '../events/eventTime'
-import { WEEKDAY_NAMES, WEEK_ORDER, formatClock, formatSpan, minuteToTimeInput, timeInputToMinute } from '../format'
+import { WEEKDAY_NAMES, WEEK_ORDER, formatClock, formatSpan } from '../format'
 import { Modal } from '../Modal'
+import { TimeRangeFields } from '../TimeRangeFields'
+import { nextHourRange } from '../timeOptions'
 import { draftToEngineBlock } from './calendar'
 
 const COLOR_NAMES: Record<BlockColor, string> = { amber: 'Amber', rose: 'Rose', violet: 'Violet', blue: 'Blue', green: 'Green', slate: 'Slate' }
@@ -78,11 +80,14 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
   const weekly = original?.kind === 'weekly' ? original : null
   const [label, setLabel] = useState(original?.label ?? '')
   const [color, setColor] = useState<BlockColor>(original?.color ?? 'amber')
-  const [from, setFrom] = useState(once ? fromLocalMinutes(toLocalMinutes(once.starts_at)) : '')
-  const [to, setTo] = useState(once ? fromLocalMinutes(toLocalMinutes(once.ends_at)) : '')
+  const [span, setSpan] = useState(() =>
+    once ? { start: toLocalMinutes(once.starts_at), end: toLocalMinutes(once.ends_at) } : nextHourRange(toLocalMinutes(new Date())),
+  )
   const [days, setDays] = useState<Set<number>>(new Set(weekly?.weekdays ?? []))
-  const [start, setStart] = useState(weekly ? minuteToTimeInput(weekly.start_minute) : '19:00')
-  const [end, setEnd] = useState(weekly ? minuteToTimeInput(endMinuteOf(weekly.start_minute, weekly.duration_minutes)) : '21:30')
+  // Weekly times as a range on day 0, so the same picker works without a date.
+  const [times, setTimes] = useState(() =>
+    weekly ? { start: weekly.start_minute, end: weekly.start_minute + weekly.duration_minutes } : { start: 19 * 60, end: 21 * 60 + 30 },
+  )
   const [error, setError] = useState<string | null>(null)
   const [warning, setWarning] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -112,15 +117,12 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
     if (!label.trim()) return setError('Give the block a label.')
     let fields: Omit<Block, 'id' | 'profile_id'>
     if (kind === 'once') {
-      if (!from || !to) return setError('Choose a start and an end.')
-      if (toLocalMinutes(to) <= toLocalMinutes(from)) return setError('The end must be after the start.')
-      fields = { kind: 'once', label: label.trim(), color, starts_at: from, ends_at: to, weekdays: null, start_minute: null, duration_minutes: null }
+      if (span.end <= span.start) return setError('The end must be after the start.')
+      fields = { kind: 'once', label: label.trim(), color, starts_at: fromLocalMinutes(span.start), ends_at: fromLocalMinutes(span.end), weekdays: null, start_minute: null, duration_minutes: null }
     } else {
       if (days.size === 0) return setError('Choose at least one weekday.')
-      const s = timeInputToMinute(start)
-      const e = timeInputToMinute(end)
-      if (s === null || e === null) return setError('Enter a start and an end time.')
-      fields = { kind: 'weekly', label: label.trim(), color, starts_at: null, ends_at: null, weekdays: [...days].sort(), start_minute: s, duration_minutes: durationBetween(s, e) }
+      if (times.end <= times.start) return setError('The end must be after the start.')
+      fields = { kind: 'weekly', label: label.trim(), color, starts_at: null, ends_at: null, weekdays: [...days].sort(), start_minute: times.start, duration_minutes: times.end - times.start }
     }
     const hit = conflict(fields)
     if (hit && hit !== warning) {
@@ -139,7 +141,6 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
     })
 
   const title = `${original ? 'Edit' : 'Add'} ${kind === 'once' ? 'one-off' : 'weekly'} block`
-  const first = days.size ? WEEK_ORDER.find((d) => days.has(d)) : undefined
   return (
     <Modal title={title} onClose={onClose}>
       <form onSubmit={submit} className="tl-form" noValidate>
@@ -158,16 +159,7 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
           ))}
         </fieldset>
         {kind === 'once' ? (
-          <>
-            <div className="field">
-              <label htmlFor="bl-from">Starts</label>
-              <input id="bl-from" type="datetime-local" required step={60} value={from} onChange={(e) => { setFrom(e.target.value); setWarning(null) }} />
-            </div>
-            <div className="field">
-              <label htmlFor="bl-to">Ends</label>
-              <input id="bl-to" type="datetime-local" required step={60} value={to} onChange={(e) => { setTo(e.target.value); setWarning(null) }} />
-            </div>
-          </>
+          <TimeRangeFields id="bl" value={span} onChange={(v) => { setSpan(v); setWarning(null) }} multiDay />
         ) : (
           <>
             <fieldset className="tl-days">
@@ -179,17 +171,7 @@ function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: st
                 </label>
               ))}
             </fieldset>
-            <div className="field">
-              <label htmlFor="bl-start">Start time</label>
-              <input id="bl-start" type="time" required step={60} value={start} onChange={(e) => setStart(e.target.value)} />
-            </div>
-            <div className="field">
-              <label htmlFor="bl-end">End time</label>
-              <input id="bl-end" type="time" required step={60} value={end} onChange={(e) => setEnd(e.target.value)} />
-            </div>
-            {first !== undefined && start && end && end <= start && (
-              <p className="muted">{end === '00:00' ? 'Ends at midnight.' : 'Ends the next day.'}</p>
-            )}
+            <TimeRangeFields id="bl" value={times} onChange={(v) => { setTimes(v); setWarning(null) }} showDate={false} />
           </>
         )}
         {warning && (

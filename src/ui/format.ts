@@ -29,11 +29,13 @@ export const hourLabel = (hour: number): string => new Date(2000, 0, 1, hour).to
 /** Minutes into a day as a CSS percentage of the day's height. */
 export const pct = (minute: number): string => `${(minute / MINUTES_PER_DAY) * 100}%`
 
+/** A length as "45 min", "2 h", "1 h 30 min" or "3 days 2 h". */
 export function formatDuration(minutes: number): string {
-  const h = Math.floor(minutes / 60)
+  const d = Math.floor(minutes / MINUTES_PER_DAY)
+  const h = Math.floor((minutes % MINUTES_PER_DAY) / 60)
   const m = minutes % 60
-  if (h === 0) return `${m} min`
-  return m === 0 ? `${h} h` : `${h} h ${m} min`
+  const parts = [d && `${d} ${d === 1 ? 'day' : 'days'}`, h && `${h} h`, m && `${m} min`].filter(Boolean)
+  return parts.length ? parts.join(' ') : '0 min'
 }
 
 /** Local minutes (engine time) as "Sat, 12 Dec". */

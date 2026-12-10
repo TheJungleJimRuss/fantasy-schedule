@@ -4,6 +4,7 @@ import { fromLocalMinutes, toLocalMinutes } from '../../engine'
 import { errText } from '../errors'
 import { formatSpan } from '../format'
 import { Modal } from '../Modal'
+import { TimeRangeFields } from '../TimeRangeFields'
 import { eventHeading, validateEventTimes } from './eventTime'
 
 export type EventDialogTarget =
@@ -14,9 +15,11 @@ export function EventDialog({ target, onClose, onSaved }: { target: EventDialogT
   const booking = target.kind === 'book'
   const ev = target.kind === 'edit' ? target.event : null
   const bounds = target.kind === 'book' ? target.window : undefined
-  const init = (isoOrMin: string | number | undefined) => (isoOrMin === undefined ? '' : fromLocalMinutes(toLocalMinutes(isoOrMin)))
-  const [start, setStart] = useState(init(bounds?.start ?? ev?.starts_at))
-  const [end, setEnd] = useState(init(bounds?.end ?? ev?.ends_at))
+  const [range, setRange] = useState(() =>
+    bounds ? { start: bounds.start, end: Math.min(bounds.end, bounds.start + 120) } : { start: toLocalMinutes(ev!.starts_at), end: toLocalMinutes(ev!.ends_at) },
+  )
+  const start = fromLocalMinutes(range.start)
+  const end = fromLocalMinutes(range.end)
   const [title, setTitle] = useState(ev?.title ?? '')
   const [notes, setNotes] = useState(ev?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
@@ -43,14 +46,7 @@ export function EventDialog({ target, onClose, onSaved }: { target: EventDialogT
   return (
     <Modal title={booking ? 'Book this time' : 'Edit Event'} onClose={onClose}>
       <form onSubmit={submit} className="stack" noValidate>
-        <div className="field">
-          <label htmlFor="ev-start">Start</label>
-          <input id="ev-start" type="datetime-local" required value={start} min={bounds && fromLocalMinutes(bounds.start)} max={bounds && fromLocalMinutes(bounds.end)} onChange={(e) => setStart(e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="ev-end">End</label>
-          <input id="ev-end" type="datetime-local" required value={end} min={bounds && fromLocalMinutes(bounds.start)} max={bounds && fromLocalMinutes(bounds.end)} onChange={(e) => setEnd(e.target.value)} />
-        </div>
+        <TimeRangeFields id="ev" value={range} onChange={(v) => { setRange(v); setError(null) }} multiDay bounds={bounds} />
         <div className="field">
           <label htmlFor="ev-title">Title (optional)</label>
           <input id="ev-title" type="text" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
