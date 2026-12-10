@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useMatches, useNavigate } from 'react-router-dom'
 import { takeIntendedPath } from '../data'
 import { useAuth } from './AuthContext'
-import { AppHeader } from './AppHeader'
+import { AppNav } from './AppNav'
 import { SignIn } from '../routes/SignIn'
 import { DisplayNameScreen } from '../routes/DisplayName'
 
@@ -15,6 +15,8 @@ export function AppGate() {
   const { loading, session, profile, error } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  // A route marked `handle: { focused: true }` renders without the navigation bar.
+  const focused = useMatches().some((m) => (m.handle as { focused?: boolean } | undefined)?.focused)
   const ready = !loading && !!session && !!profile?.display_name
 
   useEffect(() => {
@@ -46,8 +48,10 @@ export function AppGate() {
   if (!profile?.display_name) return <DisplayNameScreen />
   return (
     <>
-      <AppHeader />
-      <Outlet />
+      {!focused && <AppNav />}
+      <div className={focused ? undefined : 'app-content'}>
+        <Outlet />
+      </div>
     </>
   )
 }

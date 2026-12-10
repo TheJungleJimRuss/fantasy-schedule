@@ -15,7 +15,8 @@ export const router = createHashRouter([
       { path: '/', element: <Home /> },
       { path: '/settings', element: <Settings /> },
       { path: '/availability', element: <Availability /> },
-      { path: '/join/:token', element: <Join /> },
+      // `focused` routes render without the app navigation bar (read by AppGate via useMatches).
+      { path: '/join/:token', element: <Join />, handle: { focused: true } },
       { path: '/g/:groupId', element: <GroupPage /> },
     ],
   },
