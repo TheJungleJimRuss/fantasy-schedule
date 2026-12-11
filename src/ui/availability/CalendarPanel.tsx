@@ -2,14 +2,19 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Block, DateAddon, GroupEvent } from '../../data'
 import { MINUTES_PER_DAY, freeIntervals, localMinutesToDate, sliceByDay, startOfDay, toLocalMinutes, weekStart } from '../../engine'
 import { eventHeading } from '../events/eventTime'
-import { WEEKDAY_NAMES, formatClock, hourLabel, pct } from '../format'
-import { type BusyItem, blockItems, eventItems, toEngineBlock } from './calendar'
+import { errText } from '../errors'
+import { WEEKDAY_NAMES, formatClock, formatSpan, hourLabel, pct } from '../format'
+import { Modal } from '../Modal'
+import { type BusyItem, type ImportedEntry, blockItems, eventItems, importedBusyBlocks, importedItems, toEngineBlock } from './calendar'
 
 interface Props {
   addons: DateAddon[]
   blocks: Block[]
   events: GroupEvent[]
   groupNames: Map<string, string>
+  imported: ImportedEntry[]
+  /** Ignore (true) or count as busy again (false); resolves once saved. */
+  onSetIgnored: (entry: ImportedEntry, ignored: boolean) => Promise<void>
 }
 
 const WIDE = '(min-width: 64rem)'
@@ -40,28 +45,33 @@ function lanes(items: { start: number; end: number }[]): { lane: number; count: 
   return items.map((_, i) => ({ lane: lane[i], count: Math.max(1, ends.length) }))
 }
 
-export function CalendarPanel({ addons, blocks, events, groupNames }: Props) {
+export function CalendarPanel({ addons, blocks, events, groupNames, imported, onSetIgnored }: Props) {
   const wide = useWide()
   const [offset, setOffset] = useState(0)
   const now = toLocalMinutes(new Date())
   const start = weekStart(now, offset)
   const end = start + 7 * MINUTES_PER_DAY
   const todayStart = startOfDay(now)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
   const [selected, setSelected] = useState((todayStart - weekStart(now)) / MINUTES_PER_DAY) // 0 = Monday
 
   const { free, busy } = useMemo(() => {
     const bs = blockItems(blocks, start, end)
     const es = eventItems(events, groupNames, eventHeading, start, end)
+    const is = importedItems(imported, start, end)
     const free = freeIntervals(
       {
         dateAddons: addons.map((a) => ({ start: a.starts_at, end: a.ends_at })),
-        blocks: blocks.map(toEngineBlock),
+        blocks: [...blocks.map(toEngineBlock), ...importedBusyBlocks(imported)],
         events: events.map((e) => ({ id: e.id, start: e.starts_at, end: e.ends_at })),
       },
       { start, end },
     )
-    return { free, busy: [...bs, ...es] as BusyItem[] }
-  }, [addons, blocks, events, groupNames, start, end])
+    return { free, busy: [...bs, ...es, ...is] as BusyItem[] }
+  }, [addons, blocks, events, groupNames, imported, start, end])
+  const openEntry = imported.find((e) => e.id === openId) ?? null
 
   const dayIndexes = wide ? [0, 1, 2, 3, 4, 5, 6] : [selected]
   const dayName = (i: number) => WEEKDAY_NAMES[(i + 1) % 7]
@@ -96,6 +106,11 @@ export function CalendarPanel({ addons, blocks, events, groupNames }: Props) {
       <p className="muted cal-legend">
         <span className="cal-key cal-key-free" aria-hidden="true" /> Free
         <span className="cal-key cal-key-busy" aria-hidden="true" /> Busy (blocks and booked Events)
+        {imported.length > 0 && (
+          <span className="cal-legend-item">
+            <span className="cal-key cal-key-imported" aria-hidden="true" /> Linked calendar
+          </span>
+        )}
       </p>
       <div className="tl-grid" style={{ ['--tl-cols' as string]: dayIndexes.length }}>
         <div className="tl-gutter" aria-hidden="true">
@@ -134,21 +149,37 @@ export function CalendarPanel({ addons, blocks, events, groupNames }: Props) {
                 {busySlices.map((s, k) => {
                   const { lane, count } = lay[k]
                   const text = `${s.item.label}${s.item.detail ? ` (${s.item.detail})` : ''}, ${formatClock(s.start)} to ${formatClock(s.end)}`
+                  const style = { top: pct(s.start), height: pct(s.end - s.start), left: `${(lane / count) * 100}%`, width: `${100 / count}%` }
+                  const body =
+                    s.end - s.start >= 30 ? (
+                      <span>
+                        {s.item.label}
+                        {s.item.detail && <small> {s.item.detail}</small>}
+                      </span>
+                    ) : null
+                  if (s.item.kind === 'imported') {
+                    return (
+                      <button
+                        key={`${s.item.key}-${k}`}
+                        type="button"
+                        className="cal-busy"
+                        data-kind="imported"
+                        data-ignored={s.item.ignored ? 'true' : undefined}
+                        title={text}
+                        aria-label={`${text}${s.item.ignored ? ', ignored' : ''}. Open details`}
+                        style={style}
+                        onClick={() => {
+                          setSaveError(null)
+                          setOpenId(s.item.entry!.id)
+                        }}
+                      >
+                        {body}
+                      </button>
+                    )
+                  }
                   return (
-                    <div
-                      key={`${s.item.key}-${k}`}
-                      className="cal-busy"
-                      data-kind={s.item.kind}
-                      data-color={s.item.color}
-                      title={text}
-                      style={{ top: pct(s.start), height: pct(s.end - s.start), left: `${(lane / count) * 100}%`, width: `${100 / count}%` }}
-                    >
-                      {s.end - s.start >= 30 && (
-                        <span>
-                          {s.item.label}
-                          {s.item.detail && <small> {s.item.detail}</small>}
-                        </span>
-                      )}
+                    <div key={`${s.item.key}-${k}`} className="cal-busy" data-kind={s.item.kind} data-color={s.item.color} title={text} style={style}>
+                      {body}
                     </div>
                   )
                 })}
@@ -162,7 +193,7 @@ export function CalendarPanel({ addons, blocks, events, groupNames }: Props) {
                 ))}
                 {busySlices.map((s, k) => (
                   <li key={`b${k}`}>
-                    <strong>{s.item.kind === 'event' ? 'Event' : 'Blocked'}</strong> {s.item.label}
+                    <strong>{s.item.kind === 'event' ? 'Event' : s.item.kind === 'imported' ? (s.item.ignored ? 'Linked calendar (ignored)' : 'Linked calendar') : 'Blocked'}</strong> {s.item.label}
                     {s.item.detail ? ` (${s.item.detail})` : ''}, {formatClock(s.start)} to {formatClock(s.end)}
                   </li>
                 ))}
@@ -171,6 +202,47 @@ export function CalendarPanel({ addons, blocks, events, groupNames }: Props) {
           )
         })}
       </div>
+      {openEntry && (
+        <Modal title={openEntry.title || 'Untitled entry'} onClose={() => setOpenId(null)}>
+          <dl className="cal-entry">
+            <dt>Linked calendar</dt>
+            <dd>{openEntry.calendarName}</dd>
+            <dt>When</dt>
+            <dd>{formatSpan(openEntry.starts_at, openEntry.ends_at)}</dd>
+            <dt>Status</dt>
+            <dd>{openEntry.ignored ? 'Ignored: does not count as busy.' : 'Counts as busy.'}</dd>
+          </dl>
+          <p className="muted">Imported entries can't be edited here; change them in your phone's calendar. Only you can see the title.</p>
+          {saveError && (
+            <p role="alert" className="error">
+              {saveError}
+            </p>
+          )}
+          <div className="row">
+            <button
+              type="button"
+              className="btn"
+              disabled={saving}
+              onClick={async () => {
+                setSaving(true)
+                setSaveError(null)
+                try {
+                  await onSetIgnored(openEntry, !openEntry.ignored)
+                } catch (e) {
+                  setSaveError(errText(e, 'Could not save that.'))
+                } finally {
+                  setSaving(false)
+                }
+              }}
+            >
+              {openEntry.ignored ? 'Count as busy' : 'Ignore'}
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => setOpenId(null)}>
+              Close
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

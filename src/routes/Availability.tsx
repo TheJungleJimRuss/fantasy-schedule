@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
+  ignoreCalendarEntry,
   listBlocks,
+  listLinkedCalendars,
+  listMyCalendarEntries,
+  listMyIgnoredEntries,
+  unignoreCalendarEntry,
   listDateAddons,
   listMyEvents,
   listMyGroups,
@@ -12,6 +17,7 @@ import { useAuth } from '../ui/AuthContext'
 import { AddonsPanel } from '../ui/availability/AddonsPanel'
 import { BlocksPanel } from '../ui/availability/BlocksPanel'
 import { CalendarPanel } from '../ui/availability/CalendarPanel'
+import { toImportedEntries, type ImportedEntry } from '../ui/availability/calendar'
 import { errText } from '../ui/errors'
 
 const TABS = [
@@ -28,26 +34,40 @@ export function Availability() {
   const [blocks, setBlocks] = useState<Block[] | null>(null)
   const [events, setEvents] = useState<GroupEvent[]>([])
   const [groupNames, setGroupNames] = useState<Map<string, string>>(new Map())
+  const [imported, setImported] = useState<ImportedEntry[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [tab, setTab] = useState<TabId>('blocks')
 
   const load = useCallback(async () => {
     try {
-      const [a, b, ev, groups] = await Promise.all([
+      const [a, b, ev, groups, cals, entries, ignores] = await Promise.all([
         listDateAddons([userId]),
         listBlocks([userId]),
         listMyEvents(),
         listMyGroups(),
+        listLinkedCalendars(),
+        listMyCalendarEntries(),
+        listMyIgnoredEntries(),
       ])
       setAddons(a)
       setBlocks(b)
       setEvents(ev)
       setGroupNames(new Map(groups.map((g) => [g.id, g.name])))
+      setImported(toImportedEntries(entries, new Map(cals.map((c) => [c.id, c.name])), ignores))
       setLoadError(null)
     } catch (e) {
       setLoadError(errText(e, 'Could not load your availability.'))
     }
   }, [userId])
+
+  const setIgnored = useCallback(
+    async (entry: ImportedEntry, ignored: boolean) => {
+      if (ignored) await ignoreCalendarEntry(userId, entry.linked_calendar_id, entry.uid)
+      else await unignoreCalendarEntry(entry.linked_calendar_id, entry.uid)
+      setImported((list) => list.map((e) => (e.id === entry.id ? { ...e, ignored } : e)))
+    },
+    [userId],
+  )
 
   useEffect(() => {
     void load()
@@ -96,7 +116,7 @@ export function Availability() {
         ) : tab === 'blocks' ? (
           <BlocksPanel userId={userId} blocks={blocks} events={events} onChanged={load} />
         ) : (
-          <CalendarPanel addons={addons} blocks={blocks} events={events} groupNames={groupNames} />
+          <CalendarPanel addons={addons} blocks={blocks} events={events} groupNames={groupNames} imported={imported} onSetIgnored={setIgnored} />
         )}
       </div>
     </main>

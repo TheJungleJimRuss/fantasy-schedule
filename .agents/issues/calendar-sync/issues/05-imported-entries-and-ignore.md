@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Migration: ignored entries table (owner read/write) keyed by Linked calendar and uid; sync prunes ignores whose uid vanished
 - [ ] Busy-time path for groupmates excludes ignored entries

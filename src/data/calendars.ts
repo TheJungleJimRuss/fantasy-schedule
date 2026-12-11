@@ -1,5 +1,5 @@
 import { supabase } from './client'
-import type { BusyEvent, LinkedCalendar, LocalDateTime } from './types'
+import type { BusyEvent, IgnoredCalendarEntry, LinkedCalendar, LinkedCalendarEntry, LocalDateTime } from './types'
 import { unwrap } from './util'
 
 // The address (`url`) is write-only for clients: it is never selected, so these queries name columns.
@@ -43,4 +43,26 @@ export async function listSharedMemberCalendarBusy(groupId: string, rangeStart: 
   return unwrap(
     await supabase.rpc('shared_member_calendar_busy', { group_id: groupId, range_start: rangeStart, range_end: rangeEnd }),
   )
+}
+
+/** My own imported entries (RLS limits this to the caller; the calendar's name is joined in by the UI). */
+export async function listMyCalendarEntries(): Promise<LinkedCalendarEntry[]> {
+  return unwrap(
+    await supabase.from('linked_calendar_entries').select('id, linked_calendar_id, uid, title, starts_at, ends_at').order('starts_at'),
+  )
+}
+
+export async function listMyIgnoredEntries(): Promise<IgnoredCalendarEntry[]> {
+  return unwrap(await supabase.from('ignored_calendar_entries').select('linked_calendar_id, uid'))
+}
+
+export async function ignoreCalendarEntry(profileId: string, linkedCalendarId: string, uid: string): Promise<void> {
+  const { error } = await supabase
+    .from('ignored_calendar_entries')
+    .upsert({ profile_id: profileId, linked_calendar_id: linkedCalendarId, uid }, { onConflict: 'linked_calendar_id,uid', ignoreDuplicates: true })
+  if (error) throw error
+}
+
+export async function unignoreCalendarEntry(linkedCalendarId: string, uid: string): Promise<void> {
+  unwrap(await supabase.from('ignored_calendar_entries').delete().eq('linked_calendar_id', linkedCalendarId).eq('uid', uid))
 }
