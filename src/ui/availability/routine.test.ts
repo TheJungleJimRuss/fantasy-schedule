@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Block } from '../../data/types'
-import { ROUTINE_PRESETS, routineFromBlocks, routineToBlocks, type Routine } from './routine'
+import { ROUTINE_PRESETS, asNight, routineFromBlocks, routineToBlocks, type Routine } from './routine'
 
 const weekly = (id: string, label: string, weekdays: number[], start: number, duration: number): Block => ({
   id,
@@ -55,5 +55,42 @@ describe('routineFromBlocks', () => {
   it('round-trips through routineToBlocks', () => {
     const saved = routineToBlocks(ROUTINE_PRESETS.sleep).map((f, i) => ({ id: String(i), profile_id: 'p', ...f }) as Block)
     expect(routineFromBlocks(saved, ROUTINE_PRESETS.sleep).days).toEqual(ROUTINE_PRESETS.sleep.days)
+  })
+})
+
+describe('sleep that starts after midnight', () => {
+  const fridayLate: Routine = {
+    ...ROUTINE_PRESETS.sleep,
+    days: ROUTINE_PRESETS.sleep.days.map((t, d) => (d === 5 ? { start: 24 * 60 + 60, end: 24 * 60 + 9 * 60 } : t)),
+  }
+
+  it("saves the night's block on the next weekday", () => {
+    const late = routineToBlocks(fridayLate).find((b) => b.start_minute === 60)
+    expect(late).toMatchObject({ weekdays: [6], start_minute: 60, duration_minutes: 8 * 60 })
+  })
+
+  it('wraps Saturday night into Sunday', () => {
+    const r: Routine = { ...ROUTINE_PRESETS.sleep, days: [null, null, null, null, null, null, { start: 24 * 60 + 30, end: 24 * 60 + 600 }] }
+    expect(routineToBlocks(r)).toMatchObject([{ weekdays: [0], start_minute: 30, duration_minutes: 570 }])
+  })
+
+  it('reads a morning start back as the night before', () => {
+    const saved = routineToBlocks(fridayLate).map((f, i) => ({ id: String(i), profile_id: 'p', ...f }) as Block)
+    expect(routineFromBlocks(saved, ROUTINE_PRESETS.sleep).days).toEqual(fridayLate.days)
+  })
+
+  it('leaves school times on their own day', () => {
+    const r = routineFromBlocks([weekly('a', 'School', [1], 8 * 60, 7 * 60)], ROUTINE_PRESETS.school)
+    expect(r.days[1]).toEqual({ start: 8 * 60, end: 15 * 60 })
+  })
+})
+
+describe('asNight', () => {
+  it('moves a morning start past midnight and keeps evening starts', () => {
+    expect(asNight({ start: 60, end: 600 })).toEqual({ start: 1500, end: 2040 })
+    expect(asNight({ start: 1380, end: 1860 })).toEqual({ start: 1380, end: 1860 })
+  })
+  it('brings an evening picked on the next day back', () => {
+    expect(asNight({ start: 1440 + 1380, end: 1440 + 1860 })).toEqual({ start: 1380, end: 1860 })
   })
 })

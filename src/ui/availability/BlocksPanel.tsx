@@ -8,7 +8,7 @@ import { Modal } from '../Modal'
 import { TimeRangeFields } from '../TimeRangeFields'
 import { nextHourRange } from '../timeOptions'
 import { draftToEngineBlock } from './calendar'
-import { ROUTINE_PRESETS, routineBlocks, routineFromBlocks, routineToBlocks, type DayTimes, type Routine } from './routine'
+import { ROUTINE_PRESETS, asNight, routineBlocks, routineFromBlocks, routineToBlocks, type DayTimes, type Routine } from './routine'
 
 type BlockFields = Omit<Block, 'id' | 'profile_id'>
 
@@ -246,7 +246,8 @@ function RoutineDialog({ userId, preset, blocks, events, onClose, onChanged }: {
   const [busy, setBusy] = useState(false)
   const name = preset.label.toLowerCase()
 
-  function setDay(d: number, t: DayTimes | null) {
+  function setDay(d: number, input: DayTimes | null) {
+    const t = input && preset.nights ? asNight(input) : input
     setDays((p) => p.map((v, i) => (i === d ? t : v)))
     if (t) setRemembered((p) => p.map((v, i) => (i === d ? t : v)))
     setWarning(null)
@@ -288,7 +289,9 @@ function RoutineDialog({ userId, preset, blocks, events, onClose, onChanged }: {
   return (
     <Modal title={`${saved.length ? 'Edit' : 'Add'} ${name}`} onClose={onClose}>
       <form onSubmit={submit} className="tl-form" noValidate>
-        <p className="muted">Set each day's times. Turn a day off if it has no {name}.</p>
+        <p className="muted">
+          Set each day's times. Turn a day off if it has no {name}.{preset.nights && ' A start in the morning hours means after midnight.'}
+        </p>
         <ColorPicker value={color} onChange={setColor} />
         {WEEK_ORDER.map((d) => {
           const t = days[d]
@@ -301,7 +304,10 @@ function RoutineDialog({ userId, preset, blocks, events, onClose, onChanged }: {
                 </label>
               </legend>
               {t ? (
-                <TimeRangeFields id={`rt-${d}`} value={t} onChange={(v) => setDay(d, v)} showDate={false} />
+                <>
+                  <TimeRangeFields id={`rt-${d}`} value={t} onChange={(v) => setDay(d, v)} showDate={false} />
+                  {t.start >= MINUTES_PER_DAY && <p className="muted routine-note">Starts after midnight, early {WEEKDAY_NAMES[(d + 1) % 7]}.</p>}
+                </>
               ) : (
                 <p className="muted">Off</p>
               )}
