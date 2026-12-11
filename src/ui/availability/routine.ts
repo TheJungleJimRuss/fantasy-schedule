@@ -84,3 +84,21 @@ export function routineToBlocks(r: Routine): WeeklyFields[] {
     duration_minutes: times.end - times.start,
   }))
 }
+
+/** The times most days share (the earliest day wins a tie), or null when every day is off. */
+export function commonTimes(days: RoutineDays): DayTimes | null {
+  const counts = new Map<string, { times: DayTimes; n: number }>()
+  for (const t of days) {
+    if (!t) continue
+    const key = `${t.start}-${t.end}`
+    const c = counts.get(key) ?? { times: t, n: 0 }
+    c.n++
+    counts.set(key, c)
+  }
+  let best: { times: DayTimes; n: number } | null = null
+  for (const c of counts.values()) if (!best || c.n > best.n) best = c
+  return best?.times ?? null
+}
+
+/** Gives every day that is on the same times; days off stay off. */
+export const setAllDays = (days: RoutineDays, times: DayTimes): RoutineDays => days.map((t) => (t ? times : null))

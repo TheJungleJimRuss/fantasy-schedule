@@ -8,7 +8,7 @@ import { Modal } from '../Modal'
 import { TimeRangeFields } from '../TimeRangeFields'
 import { nextHourRange } from '../timeOptions'
 import { draftToEngineBlock } from './calendar'
-import { ROUTINE_PRESETS, asNight, routineBlocks, routineFromBlocks, routineToBlocks, type DayTimes, type Routine } from './routine'
+import { ROUTINE_PRESETS, asNight, commonTimes, routineBlocks, setAllDays, routineFromBlocks, routineToBlocks, type DayTimes, type Routine } from './routine'
 
 type BlockFields = Omit<Block, 'id' | 'profile_id'>
 
@@ -252,7 +252,17 @@ function RoutineDialog({ userId, preset, blocks, events, onClose, onChanged }: {
     if (t) setRemembered((p) => p.map((v, i) => (i === d ? t : v)))
     setWarning(null)
   }
-  const fallback = (d: number): DayTimes => remembered[d] ?? days.find((t) => t) ?? preset.days.find((t) => t)!
+  const fallback = (d: number): DayTimes => remembered[d] ?? commonTimes(days) ?? preset.days.find((t) => t)!
+  const shared = commonTimes(days)
+  const differ = shared !== null && days.some((t) => t && (t.start !== shared.start || t.end !== shared.end))
+  const oddDays = WEEK_ORDER.filter((d) => days[d] && shared && (days[d]!.start !== shared.start || days[d]!.end !== shared.end)).map((d) => WEEKDAY_NAMES[d])
+  const [openDiff] = useState(differ)
+  function setAll(input: DayTimes) {
+    const t = preset.nights ? asNight(input) : input
+    setDays((p) => setAllDays(p, t))
+    setRemembered((p) => p.map(() => t))
+    setWarning(null)
+  }
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true)
@@ -290,30 +300,44 @@ function RoutineDialog({ userId, preset, blocks, events, onClose, onChanged }: {
     <Modal title={`${saved.length ? 'Edit' : 'Add'} ${name}`} onClose={onClose}>
       <form onSubmit={submit} className="tl-form" noValidate>
         <p className="muted">
-          Set each day's times. Turn a day off if it has no {name}.{preset.nights && ' A start in the morning hours means after midnight.'}
+          Pick the days, set the times for all of them, then change any day that differs.{preset.nights && ' A start in the morning hours means after midnight.'}
         </p>
         <ColorPicker value={color} onChange={setColor} />
-        {WEEK_ORDER.map((d) => {
-          const t = days[d]
-          return (
-            <fieldset key={d} className="routine-day">
-              <legend>
-                <label className="tl-check">
-                  <input type="checkbox" checked={t !== null} onChange={(e) => setDay(d, e.target.checked ? fallback(d) : null)} />
-                  {WEEKDAY_NAMES[d]}
-                </label>
-              </legend>
-              {t ? (
-                <>
+        <fieldset className="day-pills">
+          <legend>Days</legend>
+          <div className="day-pills-row">
+            {WEEK_ORDER.map((d) => (
+              <label key={d} className="day-pill" title={WEEKDAY_NAMES[d]}>
+                <input type="checkbox" className="sr-only" checked={days[d] !== null} onChange={(e) => setDay(d, e.target.checked ? fallback(d) : null)} />
+                <span aria-hidden="true">{WEEKDAY_NAMES[d][0]}</span>
+                <span className="sr-only">{WEEKDAY_NAMES[d]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {shared && (
+          <fieldset className="routine-day">
+            <legend>All days</legend>
+            <TimeRangeFields id="rt-all" value={shared} onChange={setAll} showDate={false} />
+            {differ && <p className="muted routine-note">{oddDays.join(', ')} {oddDays.length === 1 ? 'differs' : 'differ'}. Changing these times sets every day.</p>}
+          </fieldset>
+        )}
+        {shared && (
+          <details className="routine-diff" open={openDiff || undefined}>
+            <summary>Different times on some days</summary>
+            {WEEK_ORDER.filter((d) => days[d]).map((d) => {
+              const t = days[d]!
+              const odd = t.start !== shared.start || t.end !== shared.end
+              return (
+                <fieldset key={d} className={`routine-day${odd ? ' routine-odd' : ''}`}>
+                  <legend>{WEEKDAY_NAMES[d]}</legend>
                   <TimeRangeFields id={`rt-${d}`} value={t} onChange={(v) => setDay(d, v)} showDate={false} />
                   {t.start >= MINUTES_PER_DAY && <p className="muted routine-note">Starts after midnight, early {WEEKDAY_NAMES[(d + 1) % 7]}.</p>}
-                </>
-              ) : (
-                <p className="muted">Off</p>
-              )}
-            </fieldset>
-          )
-        })}
+                </fieldset>
+              )
+            })}
+          </details>
+        )}
         {warning && (
           <p role="alert" className="ab-warn">
             {warning} Save again to keep it anyway.

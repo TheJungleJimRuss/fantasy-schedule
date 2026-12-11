@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Block } from '../../data/types'
-import { ROUTINE_PRESETS, asNight, routineFromBlocks, routineToBlocks, type Routine } from './routine'
+import { ROUTINE_PRESETS, asNight, commonTimes, routineFromBlocks, setAllDays, routineToBlocks, type Routine } from './routine'
 
 const weekly = (id: string, label: string, weekdays: number[], start: number, duration: number): Block => ({
   id,
@@ -92,5 +92,20 @@ describe('asNight', () => {
   })
   it('brings an evening picked on the next day back', () => {
     expect(asNight({ start: 1440 + 1380, end: 1440 + 1860 })).toEqual({ start: 1380, end: 1860 })
+  })
+})
+
+describe('all days at once', () => {
+  const a = { start: 480, end: 900 }
+  const b = { start: 480, end: 780 }
+
+  it('finds the times most days share', () => {
+    expect(commonTimes([null, a, a, a, a, b, null])).toEqual(a)
+    expect(commonTimes([null, b, a, null, null, null, null])).toEqual(b)
+    expect(commonTimes(Array(7).fill(null))).toBeNull()
+  })
+
+  it('sets every day that is on, leaving days off', () => {
+    expect(setAllDays([null, a, b, null, a, a, null], b)).toEqual([null, b, b, null, b, b, null])
   })
 })

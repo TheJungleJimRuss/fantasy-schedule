@@ -231,6 +231,9 @@ section + section { margin-top: var(--space-4); }
 .routine-day legend + * { clear: both; }
 .routine-day p { margin: 0; }
 .routine-day .routine-note { font-size: 0.9rem; margin-top: var(--space-1); }
+.routine-diff summary { cursor: pointer; padding: var(--space-1) 0; }
+.routine-diff[open] summary { margin-bottom: var(--space-1); }
+.routine-odd legend { font-weight: 600; }
 .day-pills { border: 0; margin: 0; padding: 0; min-width: 0; }
 .day-pills legend { padding: 0; margin-bottom: var(--space-1); }
 .day-pills-row { display: flex; gap: 0.4rem; }
