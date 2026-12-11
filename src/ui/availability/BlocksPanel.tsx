@@ -26,7 +26,14 @@ interface Props {
   onChanged: () => Promise<void>
 }
 
-type Draft = { original: Block | null; kind: 'once' | 'weekly' }
+/** Weekly blocks most people need, opened prefilled so they can be adjusted before saving. */
+type Preset = { label: string; color: BlockColor; weekdays: number[]; start: number; end: number }
+const PRESETS = {
+  sleep: { label: 'Sleep', color: 'slate', weekdays: [0, 1, 2, 3, 4, 5, 6], start: 23 * 60, end: (24 + 7) * 60 },
+  school: { label: 'School', color: 'blue', weekdays: [1, 2, 3, 4, 5], start: 8 * 60, end: 15 * 60 },
+} satisfies Record<string, Preset>
+
+type Draft = { original: Block | null; kind: 'once' | 'weekly'; preset?: Preset }
 
 export function BlocksPanel({ userId, blocks, events, onChanged }: Props) {
   const [dialog, setDialog] = useState<Draft | null>(null)
@@ -42,6 +49,12 @@ export function BlocksPanel({ userId, blocks, events, onChanged }: Props) {
         </button>
         <button type="button" className="btn btn-small" onClick={() => setDialog({ original: null, kind: 'weekly' })}>
           Add weekly block
+        </button>
+        <button type="button" className="btn btn-secondary btn-small" onClick={() => setDialog({ original: null, kind: 'weekly', preset: PRESETS.sleep })}>
+          Add sleep
+        </button>
+        <button type="button" className="btn btn-secondary btn-small" onClick={() => setDialog({ original: null, kind: 'weekly', preset: PRESETS.school })}>
+          Add school
         </button>
       </div>
       {sorted.length === 0 ? (
@@ -75,18 +88,22 @@ export function BlocksPanel({ userId, blocks, events, onChanged }: Props) {
 }
 
 function BlockDialog({ userId, draft, events, onClose, onChanged }: { userId: string; draft: Draft; events: GroupEvent[]; onClose: () => void; onChanged: () => Promise<void> }) {
-  const { original, kind } = draft
+  const { original, kind, preset } = draft
   const once = original?.kind === 'once' ? original : null
   const weekly = original?.kind === 'weekly' ? original : null
-  const [label, setLabel] = useState(original?.label ?? '')
-  const [color, setColor] = useState<BlockColor>(original?.color ?? 'amber')
+  const [label, setLabel] = useState(original?.label ?? preset?.label ?? '')
+  const [color, setColor] = useState<BlockColor>(original?.color ?? preset?.color ?? 'amber')
   const [span, setSpan] = useState(() =>
     once ? { start: toLocalMinutes(once.starts_at), end: toLocalMinutes(once.ends_at) } : nextHourRange(toLocalMinutes(new Date())),
   )
-  const [days, setDays] = useState<Set<number>>(new Set(weekly?.weekdays ?? []))
+  const [days, setDays] = useState<Set<number>>(new Set(weekly?.weekdays ?? preset?.weekdays ?? []))
   // Weekly times as a range on day 0, so the same picker works without a date.
   const [times, setTimes] = useState(() =>
-    weekly ? { start: weekly.start_minute, end: weekly.start_minute + weekly.duration_minutes } : { start: 19 * 60, end: 21 * 60 + 30 },
+    weekly
+      ? { start: weekly.start_minute, end: weekly.start_minute + weekly.duration_minutes }
+      : preset
+        ? { start: preset.start, end: preset.end }
+        : { start: 19 * 60, end: 21 * 60 + 30 },
   )
   const [error, setError] = useState<string | null>(null)
   const [warning, setWarning] = useState<string | null>(null)
