@@ -13,3 +13,9 @@ _Avoid_: window (in anything user-facing), slot.
 _Avoid_: booking, meeting.
 
 **Heatmap**: A grid showing, for each stretch of the week, how many Members of a Group are available.
+
+**Linked calendar**: A calendar from a person's phone (by its private feed address) whose timed busy entries count as that person's busy time. Kept in sync automatically; its entries can't be edited in the app, only ignored one by one.
+_Avoid_: imported calendar, sync, integration.
+
+**Calendar link**: A person's private subscription address that puts the Events of all their Groups into their phone calendar and keeps them up to date. Can be reset, which stops the old address working.
+_Avoid_: export, feed (in anything user-facing).

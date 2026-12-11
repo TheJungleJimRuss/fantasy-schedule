@@ -5,6 +5,8 @@ export type LocalDateTime = string
 export interface Profile {
   id: string
   display_name: string | null
+  /** IANA zone name; null until first detected. Only loaded for your own profile. */
+  time_zone?: string | null
 }
 
 export interface WeeklyRange {

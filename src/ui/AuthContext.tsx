@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { getProfile, getSession, onAuthChange, updateDisplayName, type Profile } from '../data'
+import { getProfile, getSession, onAuthChange, setTimeZone, updateDisplayName, type Profile } from '../data'
 
 interface AuthState {
   /** True until the stored session (and profile) have been read. */
@@ -10,6 +10,15 @@ interface AuthState {
   /** Surfaced when the profile could not be loaded. */
   error: string | null
   saveDisplayName: (name: string) => Promise<void>
+  saveTimeZone: (timeZone: string) => Promise<void>
+}
+
+function deviceTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null
+  } catch {
+    return null
+  }
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -52,6 +61,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!live) return
         setProfile(p)
         setError(null)
+        // First sign-in without a time zone: take the device's, quietly and without blocking render.
+        const detected = p && !p.time_zone ? deviceTimeZone() : null
+        if (detected) {
+          setTimeZone(userId, detected)
+            .then((next) => live && setProfile(next))
+            .catch(() => {})
+        }
       })
       .catch((e: Error) => live && setError(e.message))
       .finally(() => live && setProfileLoaded(true))
@@ -65,7 +81,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(await updateDisplayName(userId, name))
   }
 
-  const value: AuthState = { loading: !sessionLoaded || !profileLoaded, session, profile, error, saveDisplayName }
+  async function saveTimeZone(timeZone: string) {
+    if (!userId) return
+    setProfile(await setTimeZone(userId, timeZone))
+  }
+
+  const value: AuthState = { loading: !sessionLoaded || !profileLoaded, session, profile, error, saveDisplayName, saveTimeZone }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { accountLabel, changeUsername, signOut } from '../data'
+import { CalendarsSection } from '../ui/calendars/CalendarsSection'
 import { useAuth } from '../ui/AuthContext'
 import { errText } from '../ui/errors'
 import { readThemePref, setThemePref, THEME_PREFS, type ThemePref } from '../ui/theme'
@@ -127,6 +128,7 @@ export function Settings() {
         ))}
       </fieldset>
       <p className="muted">System follows your device's light or dark setting.</p>
+      <CalendarsSection />
       <hr className="divider" />
       <button type="button" className="btn btn-secondary" onClick={() => void signOut()}>
         Sign out
