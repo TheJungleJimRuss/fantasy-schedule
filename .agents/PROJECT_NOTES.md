@@ -1,10 +1,10 @@
 # Project notes
 
 ## Status
-2026-12-11: Calendar sync (spec `.agents/issues/calendar-sync/`, tickets 01–06) built and verified locally; ticket 07 (hosted rollout) waits for the user's go-ahead. Earlier, 2026-12-09: Layout redesign (spec `.agents/issues/layout-redesign/`, tickets 01–05) built, verified locally at 375/768/1440 and committed; not yet deployed. Group Scheduler MVP is live at https://thejunglejimruss.github.io/fantasy-schedule/ (hosted Supabase `ifkoohbayfkolwavgpru`); ticket 12 done, live E2E passed. History in `NOTES_ARCHIVE.md`.
+2026-12-11: Calendar sync (spec `.agents/issues/calendar-sync/`, tickets 01–07) is live: Pages deployed, hosted migrations through 20261211050000, both Edge Functions, CRON_SECRET and Vault secrets set; live E2E passed (Calendar link feed downloads with the Event; that feed linked back syncs via Sync now and the hourly job). Earlier, 2026-12-09: Layout redesign (spec `.agents/issues/layout-redesign/`) built and committed. Group Scheduler MVP is live at https://thejunglejimruss.github.io/fantasy-schedule/ (hosted Supabase `ifkoohbayfkolwavgpru`). History in `NOTES_ARCHIVE.md`.
 
 ## Current goal
-Calendar sync: Linked calendars (phone busy time in) and Calendar link (Events out). Local build done; hosted rollout is ticket 07.
+None set. Calendar sync is done; follow-ups: typecheck the Edge Functions (`npm run typecheck` skips them) and reject non-calendar addresses when a Linked calendar is added.
 
 ## Active decisions
 - Stack: Vite + React + TypeScript, static build deployed to GitHub Pages; Supabase (Postgres, Auth, RLS) accessed from the browser.
@@ -43,7 +43,9 @@ Calendar sync: Linked calendars (phone busy time in) and Calendar link (Events o
 - Repo is owned by TheJungleJimRuss (GitHub MCP account); local git/gh push as collaborator TheJungleJimRuss-Agent.
 - Vitest only picks up `src/**/*.test.ts` (node environment).
 - Supabase CLI 3.5 uses `supabase/config.jsonc` (not config.toml). RLS check: `node supabase/tests/rls-check.mjs`.
-- Hosted migrations were applied in the dashboard SQL editor, with rows added to `supabase_migrations.schema_migrations` by hand, so `supabase db push` only applies newer files. Typing into the SQL editor mangles SQL (auto-indent and auto-close): set the Monaco model value and check its hash first.
+- Hosted migrations are applied by hand, with rows added to `supabase_migrations.schema_migrations`. The CLI is logged in (`npx supabase login`): `npx supabase db query --yes --remote=ifkoohbayfkolwavgpru -f <file>` runs SQL on hosted (agents need `--yes`; add `--read-only` for reads), so the dashboard SQL editor isn't needed. Secrets and deploys take `--remote=<ref> --yes` too.
+- Hosted `service_role` has no table grants by default (local does), so service-role Edge Functions need explicit grants (migration `20261211050000_service_role_calendar_grants.sql`); "permission denied for table" in the logs means a missing grant. Logs: `npx supabase logs --remote=<ref> --search <text> --output-format json`.
+- Only one session should touch hosted at a time: two sessions ran ticket 07 together and one reset `CRON_SECRET` so it no longer matched Vault (sync 403). The secret's sha256 shows in `supabase secrets list`.
 - Hosted Supabase's built-in mailer sends about 2 auth emails an hour, to org members only; that is why sign-in sends no email. Accounts created by the old magic link need their password set to the derived one (SQL on `auth.users` with `extensions.crypt`) before they can sign in.
 - A first sign-in with a new username logs one expected 400 in the console (the sign-in attempt before sign-up).
 - Local mail: Mailpit at http://127.0.0.1:54324.

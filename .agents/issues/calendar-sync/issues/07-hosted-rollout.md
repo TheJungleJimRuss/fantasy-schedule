@@ -4,13 +4,13 @@
 
 **Blocked by:** 01, 02, 03, 04, 05, 06
 
-**Status:** ready-for-human
+**Status:** done
 
-- [ ] New migrations applied on hosted (dashboard process from PROJECT_NOTES gotchas) and recorded in schema_migrations
-- [ ] Edge Functions deployed; Calendar link function allows unauthenticated GET
-- [ ] Hourly job scheduled on hosted with the service-role secret stored server-side
-- [ ] Pages deployed; live E2E: link a calendar, busy time appears in Free times; Calendar link feed downloads and contains an Event
-- [ ] PROJECT_NOTES updated
+- [x] New migrations applied on hosted (dashboard process from PROJECT_NOTES gotchas) and recorded in schema_migrations
+- [x] Edge Functions deployed; Calendar link function allows unauthenticated GET
+- [x] Hourly job scheduled on hosted with the service-role secret stored server-side
+- [x] Pages deployed; live E2E: link a calendar, busy time appears in Free times; Calendar link feed downloads and contains an Event
+- [x] PROJECT_NOTES updated
 
 ## Notes (from tickets 03–06)
 
