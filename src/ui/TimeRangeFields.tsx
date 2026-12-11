@@ -26,7 +26,7 @@ interface Props {
 
 /**
  * A day plus start and end lists in 15-minute steps. Each end option shows the length ("9:00 PM (2 h)"),
- * changing the start keeps the length, and a summary line reads the whole range back.
+ * changing the start leaves the end time alone, and a summary line reads the whole range back.
  */
 export function TimeRangeFields({ id, value, onChange, showDate = true, multiDay = false, bounds, dayFrom = 0 }: Props) {
   const { start, end } = value
@@ -80,7 +80,7 @@ export function TimeRangeFields({ id, value, onChange, showDate = true, multiDay
           <input id={`${id}-date`} type="date" required value={dateOf(start)} min={dateMin} max={dateMax} onChange={(e) => setDate(e.target.value)} />
         </div>
       )}
-      <TimeCombo id={`${id}-start`} label="Start" value={start} choices={starts} parse={parseStart} onChange={(v) => onChange(moveStart(value, v, bounds))} />
+      <TimeCombo id={`${id}-start`} label="Start" value={start} choices={starts} parse={parseStart} onChange={(v) => onChange(moveStart(value, v, laterDay, bounds))} />
       {laterDay && (
         <div className="field when-date">
           <label htmlFor={`${id}-end-date`}>End date</label>
