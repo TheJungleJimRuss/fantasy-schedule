@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `parseCalendar(text, { timeZone, from, to })` returns entries with a stable uid (feed UID plus recurrence id), title, start and end as local wall-clock minutes (the engine's existing time representation)
 - [ ] Uses a maintained iCalendar library for parsing, recurrence (RRULE, RDATE, EXDATE, RECURRENCE-ID overrides) and VTIMEZONE handling; no hand-rolled RRULE

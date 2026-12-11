@@ -43,3 +43,4 @@ export function groupWindows(members: Member[], range: RangeInput, minLength: nu
 export { heatmap, type HeatmapBucket } from './heatmap'
 export { nextWindowsPage, type WindowsPage, type WindowsPageOptions } from './paging'
 export { eventConflicts, type MemberConflict } from './conflicts'
+export { CalendarParseError, parseCalendar, type CalendarEntry, type ParseCalendarOptions } from './ical'
