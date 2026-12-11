@@ -79,15 +79,30 @@
    The gradient is redefined on each line so it picks up that element's --blend-shift; it repeats
    every 200% (red, magenta, purple, magenta, red), so the loop has no seam. */
 @property --blend-shift { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
-@keyframes blend-drift { to { --blend-shift: 200%; } }
+/* Uneven pace: each leg eases in and out and covers a different distance in a different time,
+   so the drift speeds up, lingers and surges. Ends at 200%, which looks the same as 0%. */
+@keyframes blend-drift {
+  0%   { --blend-shift: 0%;   animation-timing-function: ease-in-out; }
+  22%  { --blend-shift: 70%;  animation-timing-function: ease-in-out; }
+  40%  { --blend-shift: 85%;  animation-timing-function: ease-in-out; }
+  68%  { --blend-shift: 160%; animation-timing-function: ease-in-out; }
+  100% { --blend-shift: 200%; }
+}
 h2, .divider, .app-nav-link[aria-current]::before, .group-nav-link[aria-current="page"]::after {
   --gradient-blend: linear-gradient(90deg,
     var(--color-highlight) calc(var(--blend-shift) - 200%), var(--color-berry) calc(var(--blend-shift) - 150%),
     var(--color-accent) calc(var(--blend-shift) - 100%), var(--color-berry) calc(var(--blend-shift) - 50%),
     var(--color-highlight) var(--blend-shift), var(--color-berry) calc(var(--blend-shift) + 50%),
     var(--color-accent) calc(var(--blend-shift) + 100%));
-  animation: blend-drift 16s linear infinite;
+  animation: blend-drift 17s linear infinite;
 }
+/* Each kind of line gets its own length and starting point (negative delay), and some run
+   backwards, so no two lines move in step. */
+h2:nth-of-type(2n) { animation-duration: 23s; animation-delay: -9s; animation-direction: reverse; }
+h2:nth-of-type(3n) { animation-duration: 29s; animation-delay: -4s; }
+.divider { animation-duration: 21s; animation-delay: -13s; animation-direction: reverse; }
+.app-nav-link[aria-current]::before { animation-duration: 13s; animation-delay: -6s; }
+.group-nav-link[aria-current="page"]::after { animation-duration: 19s; animation-delay: -2s; animation-direction: reverse; }
 @media (prefers-reduced-motion: reduce) {
   h2, .divider, .app-nav-link[aria-current]::before, .group-nav-link[aria-current="page"]::after { animation: none; --blend-shift: 100%; }
 }
