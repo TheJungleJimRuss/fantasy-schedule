@@ -1,3 +1,4 @@
+import { normalizeCalendarAddress } from '../engine'
 import { supabase } from './client'
 import type { BusyEvent, IgnoredCalendarEntry, LinkedCalendar, LinkedCalendarEntry, LocalDateTime } from './types'
 import { unwrap } from './util'
@@ -11,7 +12,7 @@ export async function listLinkedCalendars(): Promise<LinkedCalendar[]> {
 
 export async function createLinkedCalendar(profileId: string, name: string, url: string): Promise<LinkedCalendar> {
   return unwrap(
-    await supabase.from('linked_calendars').insert({ profile_id: profileId, name: name.trim(), url: url.trim() }).select(COLUMNS).single(),
+    await supabase.from('linked_calendars').insert({ profile_id: profileId, name: name.trim(), url: normalizeCalendarAddress(url) }).select(COLUMNS).single(),
   )
 }
 

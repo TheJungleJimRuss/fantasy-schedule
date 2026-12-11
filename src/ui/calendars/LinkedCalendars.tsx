@@ -226,7 +226,7 @@ function AddDialog({ userId, onClose, onAdded }: { userId: string; onClose: () =
         <div id="lc-address-hint" className="muted">
           <p>Where to find it:</p>
           <ul className="lc-hint">
-            <li>Google Calendar: Settings, then your calendar, then “Secret address in iCal format”.</li>
+            <li>Google Calendar: Settings, then your calendar, then “Secret address in iCal format”. A Google Calendar share link also works if that calendar is public.</li>
             <li>iPhone or iCloud: Calendar app, tap the calendar’s info button, turn on Public Calendar, then Share Link. A Public calendar can be read by anyone who has the link; for something private, use Google Calendar’s secret address instead.</li>
           </ul>
           <p>Keep the address private: anyone who has it can read that calendar.</p>

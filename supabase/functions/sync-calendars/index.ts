@@ -9,6 +9,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { CalendarParseError, parseCalendar } from '../../../src/engine/ical.ts'
+import { normalizeCalendarAddress } from '../../../src/engine/calendarAddress.ts'
 import { HORIZON_DAYS } from '../../../src/engine/paging.ts'
 import { MINUTES_PER_DAY, fromLocalMinutes, instantToLocal, validTimeZoneOrUtc } from '../../../src/engine/time.ts'
 import { UnsafeUrlError, checkUrlAllowed, type Resolver } from '../_shared/safeUrl.ts'
@@ -36,7 +37,7 @@ interface CalendarRow {
 }
 
 function toFetchUrl(raw: string): string {
-  const url = raw.trim().replace(/^webcal:\/\//i, 'https://')
+  const url = normalizeCalendarAddress(raw)
   if (!/^https?:\/\//i.test(url)) throw new SyncError('The address must start with http, https or webcal.')
   return url
 }
@@ -140,7 +141,7 @@ async function syncOne(admin: Admin, cal: CalendarRow): Promise<void> {
     try {
       entries = parseCalendar(text, { timeZone, from, to: from + HORIZON_DAYS * MINUTES_PER_DAY }).entries
     } catch (e) {
-      if (e instanceof CalendarParseError) throw new SyncError('That address is not a calendar feed.')
+      if (e instanceof CalendarParseError) throw new SyncError('That address is not a calendar feed. For a private Google calendar, use its “Secret address in iCal format”.')
       throw e
     }
 

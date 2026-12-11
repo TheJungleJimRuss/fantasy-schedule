@@ -47,3 +47,4 @@ export { CHUNK_DAYS, HORIZON_DAYS, MAX_EMPTY_CHUNKS, nextWindowsPage, type Windo
 export { eventConflicts, type MemberConflict } from './conflicts'
 export { CalendarParseError, parseCalendar, type CalendarEntry, type ParseCalendarOptions } from './ical'
 export { renderCalendar, type RenderCalendarOptions, type RenderEvent } from './icalRender'
+export { normalizeCalendarAddress } from './calendarAddress'
