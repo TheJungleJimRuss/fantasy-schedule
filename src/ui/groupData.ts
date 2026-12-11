@@ -7,6 +7,7 @@ import {
   listGroupMembers,
   listProfiles,
   listSharedMemberBusyEvents,
+  listSharedMemberCalendarBusy,
   type Block,
   type Group,
   type GroupEvent,
@@ -40,13 +41,20 @@ type MemberRows = {
   blocks: Awaited<ReturnType<typeof listBlocks>>
   groupEvents: GroupEvent[]
   sharedEvents: Awaited<ReturnType<typeof listSharedMemberBusyEvents>>
+  /** Linked calendar entries (times only): busy like one-off blocks, so extra free dates override them. */
+  calendarBusy: Awaited<ReturnType<typeof listSharedMemberCalendarBusy>>
 }
 
-function buildMembers(ids: string[], { addons, blocks, groupEvents, sharedEvents }: MemberRows): Member[] {
+function buildMembers(ids: string[], { addons, blocks, groupEvents, sharedEvents, calendarBusy }: MemberRows): Member[] {
   return ids.map((id) => ({
     id,
     dateAddons: addons.filter((a) => a.profile_id === id).map((a) => ({ start: a.starts_at, end: a.ends_at })),
-    blocks: blocks.filter((b) => b.profile_id === id).map(toEngineBlock),
+    blocks: [
+      ...blocks.filter((b) => b.profile_id === id).map(toEngineBlock),
+      ...calendarBusy
+        .filter((e) => e.profile_id === id)
+        .map((e): EngineBlock => ({ kind: 'once', start: e.starts_at, end: e.ends_at })),
+    ],
     // A booked Event in this group busies every member; Events in other groups only the member who is in them.
     events: [
       ...groupEvents.map((e) => ({ id: e.id, start: e.starts_at, end: e.ends_at })),
@@ -61,13 +69,14 @@ function buildMembers(ids: string[], { addons, blocks, groupEvents, sharedEvents
 export async function loadMembersForRange(groupId: string, ids: string[], range: { start: number; end: number }): Promise<Member[]> {
   const startStr = fromLocalMinutes(range.start)
   const endStr = fromLocalMinutes(range.end)
-  const [addons, blocks, groupEvents, sharedEvents] = await Promise.all([
+  const [addons, blocks, groupEvents, sharedEvents, calendarBusy] = await Promise.all([
     listDateAddons(ids),
     listBlocks(ids),
     listGroupEvents(groupId, startStr),
     listSharedMemberBusyEvents(groupId, startStr, endStr),
+    listSharedMemberCalendarBusy(groupId, startStr, endStr),
   ])
-  return buildMembers(ids, { addons, blocks, groupEvents, sharedEvents })
+  return buildMembers(ids, { addons, blocks, groupEvents, sharedEvents, calendarBusy })
 }
 
 /** Load a group, its members and their availability for the next WEEKS_AHEAD weeks. Null if not found / no access. */
@@ -82,16 +91,17 @@ export async function loadGroupSnapshot(groupId: string, userId: string): Promis
 
   const memberRows = await listGroupMembers(groupId)
   const ids = memberRows.map((m) => m.profile_id)
-  const [profiles, addons, blocks, groupEvents, sharedEvents, joinToken] = await Promise.all([
+  const [profiles, addons, blocks, groupEvents, sharedEvents, calendarBusy, joinToken] = await Promise.all([
     listProfiles(ids),
     listDateAddons(ids),
     listBlocks(ids),
     listGroupEvents(groupId, startStr),
     listSharedMemberBusyEvents(groupId, startStr, endStr),
+    listSharedMemberCalendarBusy(groupId, startStr, endStr),
     group.creator_id === userId ? getJoinToken(groupId) : Promise.resolve(null),
   ])
 
-  const members = buildMembers(ids, { addons, blocks, groupEvents, sharedEvents })
+  const members = buildMembers(ids, { addons, blocks, groupEvents, sharedEvents, calendarBusy })
 
   const names = ids.map((id) => ({
     id,

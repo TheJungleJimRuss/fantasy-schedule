@@ -9,7 +9,7 @@
 // boundary (toLocalMinutes / fromLocalMinutes / localMinutesToDate).
 // Weekdays are 0-6, 0 = Sunday. 1970-01-01 was a Thursday (4).
 
-import type { LocalMinutes, LocalTime } from './types'
+import type { LocalMinutes, LocalTime } from './types.ts'
 
 export const MINUTES_PER_DAY = 1440
 const ISO_LOCAL = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Migration: Linked calendars and their entries tables with owner-only RLS; the address is never readable by anyone else; only the sync function writes entries
 - [ ] Sync Edge Function: authenticated "Sync now" for one of the caller's Linked calendars; webcal→https; timeout and size cap; parses with the engine function using the owner's time zone; replaces that calendar's entries in one step; records last-synced time; on failure keeps entries and records the error

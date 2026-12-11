@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { useAuth } from '../AuthContext'
 import { errText } from '../errors'
+import { LinkedCalendars } from './LinkedCalendars'
 import { timeZoneOptions } from './timeZones'
 
-/** Settings → Calendars. Linked calendars and the Calendar link will join the time zone here. */
+/** Settings → Calendars. Time zone, then Linked calendars; the Calendar link joins later. */
 export function CalendarsSection() {
   return (
     <section className="stack" aria-labelledby="calendars-heading">
       <hr className="divider" />
       <h2 id="calendars-heading">Calendars</h2>
       <TimeZoneField />
+      <LinkedCalendars />
     </section>
   )
 }

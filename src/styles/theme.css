@@ -478,3 +478,12 @@ html:has(.group-page) { scroll-padding-top: calc(var(--nav-space-top) + var(--gr
   .group-head { margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-4)) 0; padding: 0 var(--space-4); }
   .group-title h1 { font-size: 1.6rem; }
 }
+
+/* === linked calendars (Settings → Calendars) === */
+.lc-list { list-style: none; margin: 0; padding: 0; }
+.lc-list > li { margin-bottom: var(--space-2); padding: var(--space-3); background: var(--color-card); border: 1px solid var(--color-rule); border-radius: var(--radius); box-shadow: var(--shadow-card); }
+.lc-name { margin: 0; font-family: var(--font-heading); font-size: 1.15rem; color: var(--color-accent); overflow-wrap: anywhere; }
+.lc-status { margin: var(--space-1) 0 var(--space-2); font-size: 0.95rem; }
+.lc-hint { padding-left: var(--space-3); }
+.lc-hint li { margin-top: var(--space-1); }
+.lc-list .btn-small { min-height: 2.75rem; }

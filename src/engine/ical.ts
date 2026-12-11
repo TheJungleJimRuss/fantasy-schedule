@@ -4,7 +4,7 @@
 // Recurrence expansion and VTIMEZONE handling are ical.js's; time zone conversion uses Intl only.
 
 import ICAL from 'ical.js'
-import type { LocalMinutes } from './types'
+import type { LocalMinutes } from './types.ts'
 
 export interface CalendarEntry {
   /** Feed UID, plus `#<recurrence id as UTC ISO>` for an occurrence of a recurring entry. Stable across parses. */
@@ -64,8 +64,8 @@ function wallMs(instantMs: number, timeZone: string): number {
   return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second)
 }
 
-/** Instant to wall-clock LocalMinutes in `timeZone`. */
-function instantToLocal(instantMs: number, timeZone: string): LocalMinutes {
+/** Instant (epoch ms) to wall-clock LocalMinutes in `timeZone`. */
+export function instantToLocal(instantMs: number, timeZone: string): LocalMinutes {
   return Math.floor(wallMs(instantMs, timeZone) / 60000)
 }
 

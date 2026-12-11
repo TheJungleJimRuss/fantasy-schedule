@@ -68,3 +68,15 @@ export interface BusyEvent {
   starts_at: LocalDateTime
   ends_at: LocalDateTime
 }
+
+/** A phone calendar linked by its private address. The address itself is never readable by clients. */
+export interface LinkedCalendar {
+  id: string
+  profile_id: string
+  name: string
+  /** ISO timestamp (timestamptz) of the last sync attempt, successful or not; null before the first. */
+  last_synced_at: string | null
+  /** Short plain message from the last failed sync; null after a success. */
+  last_error: string | null
+  created_at: string
+}

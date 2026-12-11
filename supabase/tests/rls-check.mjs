@@ -109,6 +109,39 @@ check('A cannot read the other group event directly', (await A.c.from('events').
 check('C is not in group 1, so busy function returns nothing for C', (await C.c.rpc('shared_member_busy_events', { group_id: gid, range_start: '2027-01-01T00:00:00', range_end: '2027-02-01T00:00:00' })).data.length === 0)
 check('range filter excludes out-of-range events', (await A.c.rpc('shared_member_busy_events', { group_id: gid, range_start: '2027-03-01T00:00:00', range_end: '2027-04-01T00:00:00' })).data.length === 0)
 
+// Linked calendars: the address and entries are private to the owner; groupmates see times only
+const SECRET_URL = 'https://calendar.example/private/abc123.ics'
+const lc = await A.c.from('linked_calendars').insert({ profile_id: A.id, name: 'Work', url: SECRET_URL }).select('id, name, last_error').single()
+check('A can link a calendar', !lc.error && lc.data.name === 'Work', lc.error?.message)
+check('constraint: non-http(s)/webcal address rejected', !!(await A.c.from('linked_calendars').insert({ profile_id: A.id, name: 'x', url: 'file:///etc/passwd' })).error)
+check('A cannot link a calendar for B', !!(await B.c.from('linked_calendars').insert({ profile_id: A.id, name: 'x', url: SECRET_URL })).error)
+check('A cannot read the address back either (url column is not selectable)', !!(await A.c.from('linked_calendars').select('url').eq('id', lc.data.id)).error)
+check("B cannot read A's linked calendar row", (await B.c.from('linked_calendars').select('id, name').eq('id', lc.data.id)).data.length === 0)
+check("B cannot read A's linked calendar address", !!(await B.c.from('linked_calendars').select('url').eq('id', lc.data.id)).error)
+check("B cannot rename A's linked calendar", ((await B.c.from('linked_calendars').update({ name: 'hax' }).eq('id', lc.data.id).select('id')).data ?? []).length === 0)
+check('A cannot write sync results (last_error) from the client', !!(await A.c.from('linked_calendars').update({ last_error: 'x' }).eq('id', lc.data.id)).error)
+check('A can rename own linked calendar', !(await A.c.from('linked_calendars').update({ name: 'Job' }).eq('id', lc.data.id)).error)
+check('clients cannot call the sync write function', !!(await A.c.rpc('replace_linked_calendar_entries', { p_calendar_id: lc.data.id, p_entries: [] })).error)
+const sync = await admin.rpc('replace_linked_calendar_entries', {
+  p_calendar_id: lc.data.id,
+  p_entries: [{ uid: 'e1', title: 'SECRET APPOINTMENT', starts_at: '2027-01-08T10:00:00', ends_at: '2027-01-08T11:00:00' }],
+})
+check('service role replaces entries in one step and records the sync', !sync.error, sync.error?.message)
+check('sync stamps last_synced_at and clears last_error', (await A.c.from('linked_calendars').select('last_synced_at, last_error').eq('id', lc.data.id).single()).data.last_synced_at !== null)
+check('replacing again swaps the set (no duplicates)', !(await admin.rpc('replace_linked_calendar_entries', {
+  p_calendar_id: lc.data.id,
+  p_entries: [{ uid: 'e1', title: 'SECRET APPOINTMENT', starts_at: '2027-01-08T10:00:00', ends_at: '2027-01-08T11:00:00' }],
+})).error && (await admin.from('linked_calendar_entries').select('id').eq('linked_calendar_id', lc.data.id)).data.length === 1)
+check('A can read own entries (with titles)', (await A.c.from('linked_calendar_entries').select('title').eq('profile_id', A.id)).data.length === 1)
+check("B cannot read A's entries", (await B.c.from('linked_calendar_entries').select('*').eq('profile_id', A.id)).data.length === 0)
+check('A cannot write entries from the client', !!(await A.c.from('linked_calendar_entries').insert({ linked_calendar_id: lc.data.id, profile_id: A.id, uid: 'x', starts_at: '2027-01-09T10:00:00', ends_at: '2027-01-09T11:00:00' })).error)
+check('A cannot delete entries from the client', !!(await A.c.from('linked_calendar_entries').delete().eq('profile_id', A.id)).error)
+const calBusy = await B.c.rpc('shared_member_calendar_busy', { group_id: gid, range_start: '2027-01-01T00:00:00', range_end: '2027-02-01T00:00:00' })
+check("groupmate B sees A's busy time from the calendar, times only", !calBusy.error && calBusy.data.length === 1 && calBusy.data[0].profile_id === A.id && Object.keys(calBusy.data[0]).sort().join() === 'ends_at,profile_id,starts_at', JSON.stringify(calBusy.data ?? calBusy.error))
+check('calendar busy respects the range', (await B.c.rpc('shared_member_calendar_busy', { group_id: gid, range_start: '2027-03-01T00:00:00', range_end: '2027-04-01T00:00:00' })).data.length === 0)
+check('non-member C gets no calendar busy time for the group', (await C.c.rpc('shared_member_calendar_busy', { group_id: gid, range_start: '2027-01-01T00:00:00', range_end: '2027-02-01T00:00:00' })).data.length === 0)
+check('removing a linked calendar removes its entries', !(await A.c.from('linked_calendars').delete().eq('id', lc.data.id)).error && (await admin.from('linked_calendar_entries').select('id').eq('linked_calendar_id', lc.data.id)).data.length === 0)
+
 // Member removal / leaving / token reset
 check('B cannot remove A', ((await B.c.from('group_members').delete().eq('group_id', gid).eq('profile_id', A.id).select()).data ?? []).length === 0)
 check('creator A cannot be removed (even by self)', ((await A.c.from('group_members').delete().eq('group_id', gid).eq('profile_id', A.id).select()).data ?? []).length === 0)
