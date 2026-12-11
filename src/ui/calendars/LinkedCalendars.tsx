@@ -9,6 +9,7 @@ import {
 } from '../../data'
 import { useAuth } from '../AuthContext'
 import { errText } from '../errors'
+import { formatAgo } from '../format'
 import { ConfirmDialog } from '../group/ConfirmDialog'
 import { Modal } from '../Modal'
 
@@ -29,7 +30,7 @@ export function addressProblem(raw: string): string | null {
 }
 
 function lastSynced(c: LinkedCalendar): string {
-  return c.last_synced_at ? `Last synced ${new Date(c.last_synced_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : 'Not synced yet'
+  return c.last_synced_at ? `Last synced ${formatAgo(new Date(c.last_synced_at).getTime(), Date.now())}` : 'Not synced yet'
 }
 
 /** Settings → Calendars: the person's Linked calendars (their phone calendars' busy time). */
@@ -93,7 +94,7 @@ export function LinkedCalendars() {
             return (
               <li key={c.id}>
                 <h4 className="lc-name">{c.name}</h4>
-                <p className="lc-status muted">
+                <p className="lc-status muted" title={c.last_synced_at ? new Date(c.last_synced_at).toLocaleString() : undefined}>
                   {busy ? 'Syncing…' : lastSynced(c)}
                   {!busy && c.last_error && (
                     <>

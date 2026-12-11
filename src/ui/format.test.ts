@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MINUTES_PER_DAY, toLocalMinutes } from '../engine'
-import { formatWindowRange, groupWindowsByDay } from './format'
+import { formatAgo, formatWindowRange, groupWindowsByDay } from './format'
 
 const at = (day: number, h: number, m = 0) => toLocalMinutes(`2026-12-${String(day).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`)
 
@@ -35,5 +35,21 @@ describe('groupWindowsByDay', () => {
     const g = groupWindowsByDay(ws)
     expect(g.map((x) => x.windows.length)).toEqual([2, 1])
     expect(g[1].day).toBe(Math.floor(ws[2].start / MINUTES_PER_DAY))
+  })
+})
+
+describe('formatAgo', () => {
+  const now = Date.UTC(2026, 11, 11, 12, 0, 0)
+  const ago = (min: number) => formatAgo(now - min * 60_000, now)
+  it('reads as plain relative time', () => {
+    expect(ago(0)).toBe('just now')
+    expect(ago(1)).toBe('1 minute ago')
+    expect(ago(59)).toBe('59 minutes ago')
+    expect(ago(60)).toBe('1 hour ago')
+    expect(ago(5 * 60)).toBe('5 hours ago')
+    expect(ago(48 * 60)).toBe('2 days ago')
+  })
+  it('treats a slightly-future time as just now', () => {
+    expect(formatAgo(now + 30_000, now)).toBe('just now')
   })
 })

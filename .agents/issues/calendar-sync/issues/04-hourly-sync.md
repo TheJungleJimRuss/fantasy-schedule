@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Migration schedules an hourly job (pg_cron + pg_net) calling the sync function for all Linked calendars with the service role; the secret comes from a vault/setting, not committed
 - [ ] The sync function's all-calendars mode isolates failures (one bad feed doesn't stop the rest)

@@ -1,7 +1,8 @@
 // Sync Linked calendars: fetch each iCal address, parse it with the shared engine, and replace that
 // calendar's stored busy entries. Two callers:
 //   - a signed-in person: POST { linkedCalendarId } syncs one of their own calendars ("Sync now");
-//   - the service role (the hourly job): POST { all: true } syncs every calendar, isolating failures.
+//   - the hourly job: POST { all: true } with the service-role key or the CRON_SECRET env value as the
+//     bearer syncs every calendar, isolating failures.
 // The parser is src/engine/ical.ts itself (ADR 0003: one implementation); deno.json maps its bare
 // `ical.js` import. verify_jwt is off in config.jsonc because this function checks the caller itself
 // (it must accept both user JWTs and the service-role key, whatever format the project issues).
@@ -152,7 +153,8 @@ Deno.serve(async (req) => {
 
   // Scheduled run: service role only.
   if (body.all === true) {
-    if (!bearer || bearer !== serviceKey) return json({ error: 'Not allowed.' }, 403)
+    const cronSecret = Deno.env.get('CRON_SECRET')
+    if (!bearer || (bearer !== serviceKey && (!cronSecret || bearer !== cronSecret))) return json({ error: 'Not allowed.' }, 403)
     const { data, error } = await admin.from('linked_calendars').select('id, profile_id, url')
     if (error) return json({ error: 'Could not list calendars.' }, 500)
     let ok = 0

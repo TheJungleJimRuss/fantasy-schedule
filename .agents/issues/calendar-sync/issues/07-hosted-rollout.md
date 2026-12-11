@@ -11,3 +11,12 @@
 - [ ] Hourly job scheduled on hosted with the service-role secret stored server-side
 - [ ] Pages deployed; live E2E: link a calendar, busy time appears in Free times; Calendar link feed downloads and contains an Event
 - [ ] PROJECT_NOTES updated
+
+## Notes (from tickets 03–06)
+
+- Apply migrations 20261211000000 … 20261211040000 in the dashboard SQL editor (enable pg_cron and pg_net first), adding rows to `supabase_migrations.schema_migrations`.
+- Pick a long random `S`: `npx supabase secrets set CRON_SECRET=<S> --project-ref ifkoohbayfkolwavgpru`.
+- Deploy: `npx supabase functions deploy sync-calendars --project-ref ifkoohbayfkolwavgpru` and `npx supabase functions deploy calendar-link --no-verify-jwt --project-ref ifkoohbayfkolwavgpru` (sync-calendars also has verify_jwt false in config; it checks callers itself).
+- Vault: `select vault.create_secret('https://ifkoohbayfkolwavgpru.supabase.co','project_url');` and `select vault.create_secret('<S>','cron_secret');`.
+- Test: `select public.sync_linked_calendars();` then `net._http_response` and `cron.job_run_details`.
+- Optional `APP_URL` secret for calendar-link (defaults to the Pages URL).

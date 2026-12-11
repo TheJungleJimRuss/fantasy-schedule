@@ -91,3 +91,14 @@ export function nextEvents<T extends { starts_at: LocalTime; ends_at: LocalTime 
     .sort((a, b) => toLocalMinutes(a.starts_at) - toLocalMinutes(b.starts_at))
     .slice(0, limit)
 }
+
+/** "just now", "5 minutes ago", "3 hours ago", "2 days ago" for a past instant (ms since epoch). */
+export function formatAgo(thenMs: number, nowMs: number): string {
+  const minutes = Math.floor((nowMs - thenMs) / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
+  const days = Math.floor(hours / 24)
+  return `${days} ${days === 1 ? 'day' : 'days'} ago`
+}
