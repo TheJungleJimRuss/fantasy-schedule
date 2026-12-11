@@ -1,5 +1,12 @@
-import { MINUTES_PER_DAY, toLocalMinutes } from './time'
-import type { Interval, LocalTime } from './types'
+import { MINUTES_PER_DAY, toLocalMinutes } from './time.ts'
+import type { Interval, LocalTime } from './types.ts'
+
+/** Free times paging: chunk size in days. */
+export const CHUNK_DAYS = 21
+/** Free times paging gives up after this many empty chunks in a row (about 6 months). */
+export const MAX_EMPTY_CHUNKS = 9
+/** How far ahead Free times can look, and so how far Linked calendars and the Calendar link cover. */
+export const HORIZON_DAYS = CHUNK_DAYS * MAX_EMPTY_CHUNKS
 
 export interface WindowsPageOptions {
   /** Where to start looking (the `nextFrom` of the previous page, or "now"). */

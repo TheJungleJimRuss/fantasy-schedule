@@ -484,6 +484,9 @@ html:has(.group-page) { scroll-padding-top: calc(var(--nav-space-top) + var(--gr
 .lc-list > li { margin-bottom: var(--space-2); padding: var(--space-3); background: var(--color-card); border: 1px solid var(--color-rule); border-radius: var(--radius); box-shadow: var(--shadow-card); }
 .lc-name { margin: 0; font-family: var(--font-heading); font-size: 1.15rem; color: var(--color-accent); overflow-wrap: anywhere; }
 .lc-status { margin: var(--space-1) 0 var(--space-2); font-size: 0.95rem; }
+/* Decorative colour key matching the Linked calendar entries on My calendar. */
+.lc-swatch { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: var(--space-2); vertical-align: baseline; background: var(--imp-light); border: 2px solid var(--imp-edge); border-radius: 3px; }
+.cl-status { overflow-wrap: anywhere; }
 .lc-hint { padding-left: var(--space-3); }
 .lc-hint li { margin-top: var(--space-1); }
 .lc-list .btn-small { min-height: 2.75rem; }
@@ -493,6 +496,10 @@ html:has(.group-page) { scroll-padding-top: calc(var(--nav-space-top) + var(--gr
 [data-theme="dark"] { --imp-light: #12302e; --imp-stripe: #1a4543; --imp-edge: #5fc4bc; --imp-ink: #d3f3ef; }
 .cal-key-imported { background: var(--imp-light); border-color: var(--imp-edge); }
 .cal-busy[data-kind="imported"] { font: inherit; font-size: 0.75rem; line-height: 1.15; text-align: left; cursor: pointer; color: var(--imp-ink); background: var(--imp-light); border: 2px solid var(--imp-edge); }
+/* The drawn box stays as is; on touch screens an invisible layer grows the tap target to at least 44px tall. */
+.cal-busy[data-kind="imported"] { overflow: visible; }
+.cal-busy[data-kind="imported"] .cal-body { display: block; height: 100%; overflow: hidden; }
+@media (pointer: coarse) { .cal-busy[data-kind="imported"]::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); transform: translateY(-50%); } }
 .cal-busy[data-kind="imported"]:hover { background: var(--imp-stripe); }
 .cal-busy[data-kind="imported"]:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 1px; z-index: 3; }
 .cal-busy[data-kind="imported"][data-ignored="true"] { opacity: 0.8; background: var(--imp-light); border-style: dashed; text-decoration: line-through; }

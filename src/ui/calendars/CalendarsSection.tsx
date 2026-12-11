@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { listLinkedCalendars, syncLinkedCalendar } from '../../data'
 import { useAuth } from '../AuthContext'
 import { errText } from '../errors'
 import { CalendarLink } from './CalendarLink'
@@ -7,18 +8,34 @@ import { timeZoneOptions } from './timeZones'
 
 /** Settings → Calendars. Time zone, then Linked calendars, then the Calendar link. */
 export function CalendarsSection() {
+  // Bumped when background updates finish, so the Linked calendars list reloads.
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  /** Stored entries are in the old zone; update every Linked calendar so they match the new one. Fire and forget. */
+  function updateAllCalendars() {
+    void (async () => {
+      try {
+        const calendars = await listLinkedCalendars()
+        await Promise.allSettled(calendars.map((c) => syncLinkedCalendar(c.id)))
+      } catch {
+        // The list shows each calendar's own status; the hourly update will catch up.
+      }
+      setRefreshKey((k) => k + 1)
+    })()
+  }
+
   return (
     <section className="stack" aria-labelledby="calendars-heading">
       <hr className="divider" />
       <h2 id="calendars-heading">Calendars</h2>
-      <TimeZoneField />
-      <LinkedCalendars />
+      <TimeZoneField onSaved={updateAllCalendars} />
+      <LinkedCalendars refreshKey={refreshKey} />
       <CalendarLink />
     </section>
   )
 }
 
-function TimeZoneField() {
+function TimeZoneField({ onSaved }: { onSaved: () => void }) {
   const { profile, saveTimeZone } = useAuth()
   const zone = profile?.time_zone ?? ''
   const [busy, setBusy] = useState(false)
@@ -30,6 +47,7 @@ function TimeZoneField() {
     try {
       await saveTimeZone(next)
       setMessage({ kind: 'ok', text: 'Time zone saved.' })
+      onSaved()
     } catch (err) {
       setMessage({ kind: 'error', text: errText(err, 'Could not save your time zone.') })
     } finally {

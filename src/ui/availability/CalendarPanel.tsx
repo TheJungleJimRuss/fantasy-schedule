@@ -152,7 +152,7 @@ export function CalendarPanel({ addons, blocks, events, groupNames, imported, on
                   const style = { top: pct(s.start), height: pct(s.end - s.start), left: `${(lane / count) * 100}%`, width: `${100 / count}%` }
                   const body =
                     s.end - s.start >= 30 ? (
-                      <span>
+                      <span className="cal-body">
                         {s.item.label}
                         {s.item.detail && <small> {s.item.detail}</small>}
                       </span>
@@ -212,7 +212,7 @@ export function CalendarPanel({ addons, blocks, events, groupNames, imported, on
             <dt>Status</dt>
             <dd>{openEntry.ignored ? 'Ignored: does not count as busy.' : 'Counts as busy.'}</dd>
           </dl>
-          <p className="muted">Imported entries can't be edited here; change them in your phone's calendar. Only you can see the title.</p>
+          <p className="muted">Entries from a Linked calendar can't be edited here; change them in your phone's calendar. Only you can see the title.</p>
           {saveError && (
             <p role="alert" className="error">
               {saveError}

@@ -28,7 +28,7 @@ export async function deleteLinkedCalendar(id: string): Promise<void> {
 export async function syncLinkedCalendar(id: string): Promise<void> {
   const { error, response } = await supabase.functions.invoke('sync-calendars', { body: { linkedCalendarId: id } })
   if (!error) return
-  let message = 'Could not sync this calendar.'
+  let message = 'Could not update this calendar.'
   try {
     const body = await response?.clone().json()
     if (typeof body?.error === 'string') message = body.error
@@ -45,7 +45,7 @@ export async function listSharedMemberCalendarBusy(groupId: string, rangeStart: 
   )
 }
 
-/** My own imported entries (RLS limits this to the caller; the calendar's name is joined in by the UI). */
+/** My own Linked calendar entries (RLS limits this to the caller; the calendar's name is joined in by the UI). */
 export async function listMyCalendarEntries(): Promise<LinkedCalendarEntry[]> {
   return unwrap(
     await supabase.from('linked_calendar_entries').select('id, linked_calendar_id, uid, title, starts_at, ends_at').order('starts_at'),
@@ -57,10 +57,11 @@ export async function listMyIgnoredEntries(): Promise<IgnoredCalendarEntry[]> {
 }
 
 export async function ignoreCalendarEntry(profileId: string, linkedCalendarId: string, uid: string): Promise<void> {
-  const { error } = await supabase
-    .from('ignored_calendar_entries')
-    .upsert({ profile_id: profileId, linked_calendar_id: linkedCalendarId, uid }, { onConflict: 'linked_calendar_id,uid', ignoreDuplicates: true })
-  if (error) throw error
+  unwrap(
+    await supabase
+      .from('ignored_calendar_entries')
+      .upsert({ profile_id: profileId, linked_calendar_id: linkedCalendarId, uid }, { onConflict: 'linked_calendar_id,uid', ignoreDuplicates: true }),
+  )
 }
 
 export async function unignoreCalendarEntry(linkedCalendarId: string, uid: string): Promise<void> {

@@ -29,12 +29,12 @@ export function addressProblem(raw: string): string | null {
   return null
 }
 
-function lastSynced(c: LinkedCalendar): string {
-  return c.last_synced_at ? `Last synced ${formatAgo(new Date(c.last_synced_at).getTime(), Date.now())}` : 'Not synced yet'
+function lastUpdated(c: LinkedCalendar): string {
+  return c.last_synced_at ? `Updated ${formatAgo(new Date(c.last_synced_at).getTime(), Date.now())}` : 'Not updated yet'
 }
 
 /** Settings → Calendars: the person's Linked calendars (their phone calendars' busy time). */
-export function LinkedCalendars() {
+export function LinkedCalendars({ refreshKey = 0 }: { refreshKey?: number }) {
   const { session } = useAuth()
   const userId = session?.user.id ?? null
   const [calendars, setCalendars] = useState<LinkedCalendar[] | null>(null)
@@ -56,7 +56,7 @@ export function LinkedCalendars() {
 
   useEffect(() => {
     void reload()
-  }, [reload])
+  }, [reload, refreshKey])
 
   async function sync(id: string) {
     setSyncing((s) => new Set(s).add(id))
@@ -64,7 +64,7 @@ export function LinkedCalendars() {
     try {
       await syncLinkedCalendar(id)
     } catch (e) {
-      setSyncError(errText(e, 'Could not sync this calendar.'))
+      setSyncError(errText(e, 'Could not update this calendar.'))
     } finally {
       setSyncing((s) => {
         const next = new Set(s)
@@ -93,19 +93,22 @@ export function LinkedCalendars() {
             const busy = syncing.has(c.id)
             return (
               <li key={c.id}>
-                <h4 className="lc-name">{c.name}</h4>
+                <h4 className="lc-name">
+                  <span className="lc-swatch" aria-hidden="true" />
+                  {c.name}
+                </h4>
                 <p className="lc-status muted" title={c.last_synced_at ? new Date(c.last_synced_at).toLocaleString() : undefined}>
-                  {busy ? 'Syncing…' : lastSynced(c)}
+                  {busy ? 'Updating…' : lastUpdated(c)}
                   {!busy && c.last_error && (
                     <>
                       <br />
-                      <span className="error">Last sync failed: {c.last_error}</span>
+                      <span className="error">Last update failed: {c.last_error}</span>
                     </>
                   )}
                 </p>
                 <div className="row">
                   <button type="button" className="btn btn-small" disabled={busy} aria-label={`Sync ${c.name} now`} onClick={() => void sync(c.id)}>
-                    {busy ? 'Syncing…' : 'Sync now'}
+                    {busy ? 'Updating…' : 'Sync now'}
                   </button>
                   <button type="button" className="btn btn-secondary btn-small" aria-label={`Rename ${c.name}`} onClick={() => setRenaming(c)}>
                     Rename
@@ -224,7 +227,7 @@ function AddDialog({ userId, onClose, onAdded }: { userId: string; onClose: () =
           <p>Where to find it:</p>
           <ul className="lc-hint">
             <li>Google Calendar: Settings, then your calendar, then “Secret address in iCal format”.</li>
-            <li>iPhone or iCloud: Calendar app, tap the calendar’s info button, turn on Public Calendar, then Share Link.</li>
+            <li>iPhone or iCloud: Calendar app, tap the calendar’s info button, turn on Public Calendar, then Share Link. A Public calendar can be read by anyone who has the link; for something private, use Google Calendar’s secret address instead.</li>
           </ul>
           <p>Keep the address private: anyone who has it can read that calendar.</p>
         </div>

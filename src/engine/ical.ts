@@ -4,7 +4,10 @@
 // Recurrence expansion and VTIMEZONE handling are ical.js's; time zone conversion uses Intl only.
 
 import ICAL from 'ical.js'
+import { instantToLocal, wallMs, zoneFormatter } from './time.ts'
 import type { LocalMinutes } from './types.ts'
+
+export { instantToLocal }
 
 export interface CalendarEntry {
   /** Feed UID, plus `#<recurrence id as UTC ISO>` for an occurrence of a recurring entry. Stable across parses. */
@@ -31,43 +34,12 @@ export class CalendarParseError extends Error {
   }
 }
 
-/** Safety cap on occurrences examined per recurring entry. */
-const MAX_OCCURRENCES = 5000
+/** Safety cap on iterations (occurrences walked from DTSTART, in or out of the window) per recurring entry. */
+const MAX_ITERATIONS = 200_000
+/** Cap on occurrences examined that are near or inside the window, per recurring entry. */
+const MAX_NEAR_WINDOW = 5000
 /** Slack past the window end when iterating, so occurrences moved earlier by an override are still seen. */
 const SLACK_MINUTES = 3 * 1440
-
-const fmtCache = new Map<string, Intl.DateTimeFormat>()
-function formatter(timeZone: string): Intl.DateTimeFormat {
-  let f = fmtCache.get(timeZone)
-  if (!f) {
-    f = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-    })
-    fmtCache.set(timeZone, f)
-  }
-  return f
-}
-
-/** Wall-clock milliseconds (as if UTC) that `instantMs` shows in `timeZone`. */
-function wallMs(instantMs: number, timeZone: string): number {
-  const p: Record<string, number> = {}
-  for (const part of formatter(timeZone).formatToParts(new Date(instantMs))) {
-    if (part.type !== 'literal') p[part.type] = Number(part.value)
-  }
-  return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second)
-}
-
-/** Instant (epoch ms) to wall-clock LocalMinutes in `timeZone`. */
-export function instantToLocal(instantMs: number, timeZone: string): LocalMinutes {
-  return Math.floor(wallMs(instantMs, timeZone) / 60000)
-}
 
 /** UTC offset in seconds of `timeZone` at the given wall-clock time (as UTC ms). */
 function offsetForWall(wallAsUtcMs: number, timeZone: string): number {
@@ -81,6 +53,11 @@ function timeToLocal(t: ICAL.Time, timeZone: string): LocalMinutes {
     return Math.floor(Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second) / 60000)
   }
   return instantToLocal(t.toUnixTime() * 1000, timeZone)
+}
+
+/** An all-day (DATE) value as minutes at its UTC midnight; close enough for window comparisons with slack. */
+function allDayMinutes(t: ICAL.Time): number {
+  return Math.floor(Date.UTC(t.year, t.month - 1, t.day) / 60000)
 }
 
 function isAllDay(t: ICAL.Time): boolean {
@@ -103,7 +80,7 @@ function tzidsUsed(vevents: ICAL.Component[]): Set<string> {
 /** A zone known only by IANA name: offsets come from Intl. */
 function intlZone(tzid: string): ICAL.Timezone | null {
   try {
-    formatter(tzid)
+    zoneFormatter(tzid)
   } catch {
     return null
   }
@@ -132,7 +109,7 @@ function isoUtc(t: ICAL.Time, timeZone: string): string {
 /** Busy entries of an iCalendar feed within [from, to), in the person's zone. Throws CalendarParseError for non-calendar input. */
 export function parseCalendar(text: string, opts: ParseCalendarOptions): { entries: CalendarEntry[] } {
   const { timeZone, from, to } = opts
-  formatter(timeZone) // fail early on a bad zone name
+  zoneFormatter(timeZone) // fail early on a bad zone name
 
   let root: ICAL.Component
   try {
@@ -205,11 +182,18 @@ function collect(vevents: ICAL.Component[], timeZone: string, from: LocalMinutes
     const first = event.startDate
     const excluded = master.getAllProperties('exdate').some((p) => p.getValues().some((v) => (v as ICAL.Time).compare(first) === 0))
     const pending: ICAL.Time[] = master.hasProperty('rrule') || excluded ? [] : [first]
-    for (let n = 0; n < MAX_OCCURRENCES; n++) {
+    const startMin = isAllDay(first) ? allDayMinutes(first) : timeToLocal(first, timeZone)
+    const duration = Math.max(0, (isAllDay(event.endDate) ? allDayMinutes(event.endDate) : timeToLocal(event.endDate, timeZone)) - startMin)
+    let near = 0
+    for (let n = 0; n < MAX_ITERATIONS && near < MAX_NEAR_WINDOW; n++) {
       const occ = pending.shift() ?? it.next()
       if (!occ) break
+      const at = isAllDay(occ) ? allDayMinutes(occ) : timeToLocal(occ, timeZone)
       // Stop once the original slot starts well past the window (overrides may only move an occurrence a little).
-      if (!isAllDay(occ) && timeToLocal(occ, timeZone) > to + SLACK_MINUTES) break
+      if (at > to + SLACK_MINUTES) break
+      // Walk cheaply past occurrences that end well before the window; only near/in-window ones count toward the cap.
+      if (at + duration + SLACK_MINUTES < from) continue
+      near++
       const d = event.getOccurrenceDetails(occ)
       if (isAllDay(d.startDate)) continue
       emit(`${uid}#${isoUtc(d.recurrenceId, timeZone)}`, d.item.component, d.startDate, d.endDate)

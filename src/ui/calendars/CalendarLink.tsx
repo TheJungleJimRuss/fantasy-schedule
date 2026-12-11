@@ -60,7 +60,7 @@ export function CalendarLink() {
           </div>
         )}
         {status && (
-          <p role="status" className="muted" style={{ overflowWrap: 'anywhere' }}>
+          <p role="status" className="muted cl-status">
             {status}
           </p>
         )}

@@ -203,3 +203,29 @@ describe('parseCalendar: errors and stability', () => {
     expect(a.filter((u) => u.startsWith('rec@x#'))).toHaveLength(3)
   })
 })
+
+describe('parseCalendar: long-running series', () => {
+  const W = { from: m('2026-06-01T00:00'), to: m('2026-06-08T00:00') }
+
+  it('still imports a daily series that started in 2000', () => {
+    const text = cal(ev('UID:old@x', 'SUMMARY:Old', 'DTSTART:20000101T090000Z', 'DTEND:20000101T100000Z', 'RRULE:FREQ=DAILY'))
+    const { entries } = parseCalendar(text, { timeZone: 'UTC', ...W })
+    expect(entries).toHaveLength(7)
+    expect(entries[0].start).toBe(m('2026-06-01T09:00'))
+  })
+
+  it('still imports a weekday 9-5 series that started in 2005', () => {
+    const text = cal(
+      ev('UID:wk@x', 'SUMMARY:Work', 'DTSTART:20050103T090000Z', 'DTEND:20050103T170000Z', 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR'),
+    )
+    const { entries } = parseCalendar(text, { timeZone: 'UTC', ...W })
+    expect(entries).toHaveLength(5) // Mon 1 Jun to Fri 5 Jun 2026
+  })
+
+  it('stops an all-day daily series quickly and yields nothing', () => {
+    const text = cal(ev('UID:ad@x', 'SUMMARY:Holiday', 'DTSTART;VALUE=DATE:20260101', 'RRULE:FREQ=DAILY'))
+    const t0 = Date.now()
+    expect(parseCalendar(text, { timeZone: 'UTC', ...W }).entries).toEqual([])
+    expect(Date.now() - t0).toBeLessThan(1000)
+  })
+})

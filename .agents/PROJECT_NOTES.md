@@ -1,10 +1,10 @@
 # Project notes
 
 ## Status
-2026-12-09: Layout redesign (spec `.agents/issues/layout-redesign/`, tickets 01–05) built, verified locally at 375/768/1440 and committed; not yet deployed. Group Scheduler MVP is live at https://thejunglejimruss.github.io/fantasy-schedule/ (hosted Supabase `ifkoohbayfkolwavgpru`); ticket 12 done, live E2E passed. History in `NOTES_ARCHIVE.md`.
+2026-12-11: Calendar sync (spec `.agents/issues/calendar-sync/`, tickets 01–06) built and verified locally; ticket 07 (hosted rollout) waits for the user's go-ahead. Earlier, 2026-12-09: Layout redesign (spec `.agents/issues/layout-redesign/`, tickets 01–05) built, verified locally at 375/768/1440 and committed; not yet deployed. Group Scheduler MVP is live at https://thejunglejimruss.github.io/fantasy-schedule/ (hosted Supabase `ifkoohbayfkolwavgpru`); ticket 12 done, live E2E passed. History in `NOTES_ARCHIVE.md`.
 
 ## Current goal
-Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`). MVP built and deployed. Next goal not chosen yet.
+Calendar sync: Linked calendars (phone busy time in) and Calendar link (Events out). Local build done; hosted rollout is ticket 07.
 
 ## Active decisions
 - Stack: Vite + React + TypeScript, static build deployed to GitHub Pages; Supabase (Postgres, Auth, RLS) accessed from the browser.
@@ -33,6 +33,11 @@ Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`).
 - Free-times paging ends a window that stays open for `MAX_EMPTY_CHUNKS` chunks (about 6 months) at that horizon; Show more continues from there. Without this, an always-free group (no blocks) looped forever.
 - Free-times list shows 5 Free times grouped by day, "Show more" pages in 10s (helpers in `src/ui/format.ts`).
 
+- Calendar sync (ADR 0003): two Edge Functions in `supabase/functions/` (`sync-calendars`: Sync now with the user's JWT, or `{all:true}` with the service-role key or `CRON_SECRET`; `calendar-link`: public GET `/calendar-link/<token>.ics`). Both have `verify_jwt` false in `supabase/config.jsonc` and check callers themselves. Hourly job `sync-linked-calendars` (pg_cron + pg_net) calls `public.sync_linked_calendars()`, which reads Vault secrets `project_url` and `cron_secret`; it no-ops if they're missing.
+- Functions import the engine directly (`src/engine/ical.ts`, `icalRender.ts`), so engine files Deno reaches use `.ts` import extensions (`allowImportingTsExtensions` in tsconfig) and each function's `deno.json` maps `ical.js` to `npm:ical.js`.
+- Linked calendar `url` is write-only for clients (column grants); only the sync function reads it. Entries are replaced wholesale per sync; ignores live in `ignored_calendar_entries` and are pruned when their uid leaves the feed. Groupmates see entries only through `shared_member_calendar_busy` (times, no titles). Each person has `profiles.time_zone` (auto-set from the device); imports convert into it and the Calendar link stamps it.
+- Calendar UI lives in `src/ui/calendars/` (Settings → Calendars). Copy says "Linked calendar" / "Calendar link"; only the button says "Sync now".
+
 ## Gotchas
 - The repo path contains a space: quote it in shell commands.
 - Repo is owned by TheJungleJimRuss (GitHub MCP account); local git/gh push as collaborator TheJungleJimRuss-Agent.
@@ -43,6 +48,7 @@ Group Scheduler MVP (spec and tickets in `.agents/issues/group-scheduler-mvp/`).
 - A first sign-in with a new username logs one expected 400 in the console (the sign-in attempt before sign-up).
 - Local mail: Mailpit at http://127.0.0.1:54324.
 - Local browser checks: `.claude/launch.json` has a `dev` config; a Vite server may already be running on 5173 (Vite's command lock refuses a second one).
+- Local Linked calendar testing: serve an .ics from the scratchpad and link `http://host.docker.internal:<port>/x.ics`; the functions run in Docker (`npx supabase functions serve`). The DB reaches functions at `http://kong:8000` (local Vault `project_url`).
 - Playwright MCP is denied in `~/.claude/settings.json` (it opened focus-stealing windows); browser checks use the built-in browser pane.
 
 ## Next steps

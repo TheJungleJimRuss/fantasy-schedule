@@ -5,14 +5,11 @@
 // itself (ADR 0003); deno.json maps its bare `ical.js` import. verify_jwt is off in config.jsonc.
 
 import { createClient } from '@supabase/supabase-js'
-import { instantToLocal } from '../../../src/engine/ical.ts'
 import { renderCalendar, type RenderEvent } from '../../../src/engine/icalRender.ts'
-import { fromLocalMinutes, toLocalMinutes } from '../../../src/engine/time.ts'
+import { HORIZON_DAYS } from '../../../src/engine/paging.ts'
+import { MINUTES_PER_DAY, fromLocalMinutes, instantToLocal, toLocalMinutes, validTimeZoneOrUtc } from '../../../src/engine/time.ts'
 
-const MINUTES_PER_DAY = 1440
 const PAST_DAYS = 30
-/** Same horizon as Free times: MAX_EMPTY_CHUNKS (9) chunks of CHUNK_DAYS (21) days, src/ui/windows/WindowsList.tsx. */
-const HORIZON_DAYS = 9 * 21
 const DEFAULT_APP_URL = 'https://thejunglejimruss.github.io/fantasy-schedule/'
 
 const text = (body: string, status: number) =>
@@ -51,12 +48,7 @@ Deno.serve(async (req) => {
   const profileId = (link as { profile_id: string }).profile_id
 
   const { data: prof } = await admin.from('profiles').select('time_zone').eq('id', profileId).maybeSingle()
-  let timeZone = (prof as { time_zone: string | null } | null)?.time_zone || 'UTC'
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone })
-  } catch {
-    timeZone = 'UTC'
-  }
+  const timeZone = validTimeZoneOrUtc((prof as { time_zone: string | null } | null)?.time_zone)
 
   const { data: memberships, error: memberError } = await admin.from('group_members').select('group_id').eq('profile_id', profileId)
   if (memberError) return text('Something went wrong.', 500)

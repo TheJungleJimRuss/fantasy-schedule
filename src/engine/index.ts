@@ -7,6 +7,8 @@ import type { Interval, Member, Profile, RangeInput } from './types'
 export type * from './types'
 export {
   MINUTES_PER_DAY,
+  instantToLocal,
+  validTimeZoneOrUtc,
   durationBetween,
   endMinuteOf,
   fromLocalMinutes,
@@ -41,7 +43,7 @@ export function groupWindows(members: Member[], range: RangeInput, minLength: nu
   return rest.reduce(intersect, first).filter((w) => w.end - w.start >= minLength)
 }
 export { heatmap, type HeatmapBucket } from './heatmap'
-export { nextWindowsPage, type WindowsPage, type WindowsPageOptions } from './paging'
+export { CHUNK_DAYS, HORIZON_DAYS, MAX_EMPTY_CHUNKS, nextWindowsPage, type WindowsPage, type WindowsPageOptions } from './paging'
 export { eventConflicts, type MemberConflict } from './conflicts'
-export { CalendarParseError, instantToLocal, parseCalendar, type CalendarEntry, type ParseCalendarOptions } from './ical'
+export { CalendarParseError, parseCalendar, type CalendarEntry, type ParseCalendarOptions } from './ical'
 export { renderCalendar, type RenderCalendarOptions, type RenderEvent } from './icalRender'

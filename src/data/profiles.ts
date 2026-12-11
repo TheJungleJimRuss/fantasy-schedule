@@ -12,10 +12,6 @@ export async function updateDisplayName(id: string, displayName: string): Promis
   )
 }
 
-export async function getTimeZone(id: string): Promise<string | null> {
-  return (await getProfile(id))?.time_zone ?? null
-}
-
 export async function setTimeZone(id: string, timeZone: string): Promise<Profile> {
   return unwrap(
     await supabase.from('profiles').update({ time_zone: timeZone }).eq('id', id).select('id, display_name, time_zone').single(),

@@ -62,3 +62,48 @@ export function splitLocal(local: string): { date: string; time: string } {
 
 /** "YYYY-MM-DD" and "HH:mm" to "YYYY-MM-DDTHH:mm". */
 export const joinLocal = (date: string, time: string): string => `${date}T${time}`
+
+const fmtCache = new Map<string, Intl.DateTimeFormat>()
+/** Cached Intl formatter for `timeZone`; throws RangeError for an unknown zone. */
+export function zoneFormatter(timeZone: string): Intl.DateTimeFormat {
+  let f = fmtCache.get(timeZone)
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+    })
+    fmtCache.set(timeZone, f)
+  }
+  return f
+}
+
+/** Wall-clock milliseconds (as if UTC) that `instantMs` shows in `timeZone`. */
+export function wallMs(instantMs: number, timeZone: string): number {
+  const p: Record<string, number> = {}
+  for (const part of zoneFormatter(timeZone).formatToParts(new Date(instantMs))) {
+    if (part.type !== 'literal') p[part.type] = Number(part.value)
+  }
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second)
+}
+
+/** Instant (epoch ms) to wall-clock LocalMinutes in `timeZone`. */
+export function instantToLocal(instantMs: number, timeZone: string): LocalMinutes {
+  return Math.floor(wallMs(instantMs, timeZone) / 60000)
+}
+
+/** `timeZone` if it is a valid IANA zone name, else 'UTC'. */
+export function validTimeZoneOrUtc(timeZone: string | null | undefined): string {
+  if (!timeZone) return 'UTC'
+  try {
+    zoneFormatter(timeZone)
+    return timeZone
+  } catch {
+    return 'UTC'
+  }
+}

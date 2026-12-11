@@ -8,14 +8,14 @@
 // (it must accept both user JWTs and the service-role key, whatever format the project issues).
 
 import { createClient } from '@supabase/supabase-js'
-import { CalendarParseError, instantToLocal, parseCalendar } from '../../../src/engine/ical.ts'
-import { fromLocalMinutes } from '../../../src/engine/time.ts'
+import { CalendarParseError, parseCalendar } from '../../../src/engine/ical.ts'
+import { HORIZON_DAYS } from '../../../src/engine/paging.ts'
+import { MINUTES_PER_DAY, fromLocalMinutes, instantToLocal, validTimeZoneOrUtc } from '../../../src/engine/time.ts'
+import { UnsafeUrlError, checkUrlAllowed, type Resolver } from '../_shared/safeUrl.ts'
 
 const FETCH_TIMEOUT_MS = 15_000
 const MAX_BYTES = 5 * 1024 * 1024
-const MINUTES_PER_DAY = 1440
-/** Same horizon as Free times: MAX_EMPTY_CHUNKS (9) chunks of CHUNK_DAYS (21) days, src/ui/windows/WindowsList.tsx. */
-const HORIZON_DAYS = 9 * 21
+const MAX_REDIRECTS = 3
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -41,15 +41,48 @@ function toFetchUrl(raw: string): string {
   return url
 }
 
-async function fetchText(raw: string): Promise<string> {
-  const url = toFetchUrl(raw)
-  let res: Response
-  try {
-    res = await fetch(url, {
+// Local development only: the local test flow serves a feed from the host machine
+// (http://host.docker.internal:<port>), which the private-address guard would refuse. Set
+// ALLOW_PRIVATE_CALENDAR_HOSTS=true in the local function env to allow it. Never set it on hosted
+// Supabase: it turns off the SSRF protection. Read here only; default false.
+const ALLOW_PRIVATE = Deno.env.get('ALLOW_PRIVATE_CALENDAR_HOSTS') === 'true'
+
+const resolveDns: Resolver = (host, type) => Deno.resolveDns(host, type)
+
+/** GET with manual redirects (at most MAX_REDIRECTS), checking every target against the private-address guard. */
+async function guardedFetch(start: string): Promise<Response> {
+  let url = toFetchUrl(start)
+  for (let hop = 0; ; hop++) {
+    try {
+      await checkUrlAllowed(url, resolveDns, { allowPrivate: ALLOW_PRIVATE })
+    } catch (e) {
+      if (e instanceof UnsafeUrlError) throw new SyncError(e.message)
+      throw e
+    }
+    const res = await fetch(url, {
+      redirect: 'manual',
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: { Accept: 'text/calendar, text/plain, */*', 'User-Agent': 'FantasySchedule-CalendarSync/1' },
     })
+    if (res.status < 300 || res.status >= 400) return res
+    await res.body?.cancel()
+    const location = res.headers.get('location')
+    if (!location) throw new SyncError('The calendar server sent a redirect with nowhere to go.')
+    if (hop >= MAX_REDIRECTS) throw new SyncError('The calendar address redirects too many times.')
+    try {
+      url = new URL(location, url).toString()
+    } catch {
+      throw new SyncError('The calendar server sent a bad redirect.')
+    }
+  }
+}
+
+async function fetchText(raw: string): Promise<string> {
+  let res: Response
+  try {
+    res = await guardedFetch(raw)
   } catch (e) {
+    if (e instanceof SyncError) throw e
     if ((e as Error).name === 'TimeoutError') throw new SyncError('The calendar took too long to respond.')
     throw new SyncError('Could not reach the calendar address.')
   }
@@ -99,12 +132,7 @@ type Admin = ReturnType<typeof createClient>
 async function syncOne(admin: Admin, cal: CalendarRow): Promise<void> {
   try {
     const { data: prof } = await admin.from('profiles').select('time_zone').eq('id', cal.profile_id).maybeSingle()
-    let timeZone = (prof as { time_zone: string | null } | null)?.time_zone || 'UTC'
-    try {
-      new Intl.DateTimeFormat('en-US', { timeZone })
-    } catch {
-      timeZone = 'UTC'
-    }
+    const timeZone = validTimeZoneOrUtc((prof as { time_zone: string | null } | null)?.time_zone)
 
     const text = await fetchText(cal.url)
     const from = instantToLocal(Date.now(), timeZone)

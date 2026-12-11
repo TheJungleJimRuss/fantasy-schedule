@@ -75,7 +75,7 @@ export interface LinkedCalendar {
   profile_id: string
   name: string
   /** ISO timestamp (timestamptz) of the last sync attempt, successful or not; null before the first. */
-  last_synced_at: string | null
+  last_synced_at: string | null // time of the last successful update only
   /** Short plain message from the last failed sync; null after a success. */
   last_error: string | null
   created_at: string

@@ -2,7 +2,7 @@
 // Pure and runtime-neutral (Node, Deno): only Intl is used, no library. Relative imports carry `.ts`
 // so the Edge Function can import this file directly (ADR 0003).
 
-import { instantToLocal } from './ical.ts'
+import { MINUTES_PER_DAY, instantToLocal } from './time.ts'
 import type { LocalMinutes } from './types.ts'
 
 export interface RenderEvent {
@@ -25,7 +25,6 @@ export interface RenderCalendarOptions {
   now: number | Date
 }
 
-const MINUTES_PER_DAY = 1440
 const encoder = new TextEncoder()
 
 /** Escape a TEXT value (RFC 5545 3.3.11). */

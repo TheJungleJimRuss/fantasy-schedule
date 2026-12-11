@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MINUTES_PER_DAY, groupWindows, nextWindowsPage, type Interval } from '../../engine'
+import { CHUNK_DAYS, MAX_EMPTY_CHUNKS, MINUTES_PER_DAY, groupWindows, nextWindowsPage, type Interval } from '../../engine'
 import { errText } from '../errors'
 import { formatClock, formatDay, formatDayHeading, formatDuration, formatWindowRange, groupWindowsByDay } from '../format'
 import { loadMembersForRange, type GroupSnapshot } from '../groupData'
 
-export const CHUNK_DAYS = 21
+export { CHUNK_DAYS, MAX_EMPTY_CHUNKS }
 export const PAGE_SIZE = 20
-/** 9 empty chunks of 21 days is about 6 months. */
-export const MAX_EMPTY_CHUNKS = 9
 const FIRST_SHOWN = 5
 const SHOW_STEP = 10
 
