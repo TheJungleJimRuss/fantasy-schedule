@@ -20,17 +20,19 @@ interface Props {
   multiDay?: boolean
   /** The range must stay inside these. */
   bounds?: Bounds
+  /** Minutes after midnight where the start list begins (12 * 60 for a night, so starts run past midnight). */
+  dayFrom?: number
 }
 
 /**
  * A day plus start and end lists in 15-minute steps. Each end option shows the length ("9:00 PM (2 h)"),
  * changing the start keeps the length, and a summary line reads the whole range back.
  */
-export function TimeRangeFields({ id, value, onChange, showDate = true, multiDay = false, bounds }: Props) {
+export function TimeRangeFields({ id, value, onChange, showDate = true, multiDay = false, bounds, dayFrom = 0 }: Props) {
   const { start, end } = value
   const [laterDay, setLaterDay] = useState(multiDay && end - start > MINUTES_PER_DAY)
 
-  const starts = startChoices(start, start, bounds)
+  const starts = startChoices(start, start, bounds, dayFrom)
   const ends = laterDay ? endChoicesOnDay(start, end, end, bounds) : endChoices(start, end, bounds)
   const endLabel = (v: number) => {
     const length = v > start ? ` (${formatLength(v - start)}${!laterDay && endsLaterDay(start, v) ? ', next day' : ''})` : ''

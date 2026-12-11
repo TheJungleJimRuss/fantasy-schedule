@@ -13,9 +13,12 @@ export interface Bounds {
 const dayStartOf = (m: number): number => Math.floor(m / MINUTES_PER_DAY) * MINUTES_PER_DAY
 const sorted = (set: Set<number>): number[] => [...set].sort((a, b) => a - b)
 
-/** Start times on the day that contains `day`, inside `bounds` (a start must leave room before the bounds end). `current` is always included. */
-export function startChoices(day: number, current: number, bounds?: Bounds): number[] {
-  const lo = dayStartOf(day)
+/**
+ * Start times on the day that contains `day`, inside `bounds` (a start must leave room before the bounds end). `current` is always included.
+ * `dayFrom` moves where that day begins: 12 * 60 lists noon to the next noon, so a night's start can run past midnight.
+ */
+export function startChoices(day: number, current: number, bounds?: Bounds, dayFrom = 0): number[] {
+  const lo = dayStartOf(day - dayFrom) + dayFrom
   const fits = (v: number) => v >= lo && v < lo + MINUTES_PER_DAY && (!bounds || (v >= bounds.start && v < bounds.end))
   const out = new Set<number>([current])
   for (let v = lo; v < lo + MINUTES_PER_DAY; v += TIME_STEP) if (fits(v)) out.add(v)

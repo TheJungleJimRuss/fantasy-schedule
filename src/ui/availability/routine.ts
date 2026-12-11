@@ -18,7 +18,7 @@ export interface Routine {
 
 const DAY = 24 * 60
 /** A saved night block that starts before this (minutes into its weekday) is read as the night before's. */
-const NIGHT_SPLIT = 12 * 60
+export const NIGHT_SPLIT = 12 * 60
 
 /** Keeps a night's start between noon and the next noon, so a morning start means after midnight. */
 export function asNight(t: DayTimes): DayTimes {

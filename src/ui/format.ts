@@ -1,7 +1,7 @@
 import { MINUTES_PER_DAY, localMinutesToDate, sameLocalDay, toLocalMinutes, type LocalTime } from '../engine'
 
 /** Display order for a week: Monday first. Values are weekday numbers (0 = Sunday). */
-export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
+export const WEEK_ORDER = [0, 1, 2, 3, 4, 5, 6]
 export const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 /** Minutes after midnight to the "HH:mm" value of an <input type="time">. */

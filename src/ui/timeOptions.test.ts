@@ -19,6 +19,15 @@ describe('startChoices', () => {
     const c = startChoices(at(9, 0), at(9, 18, 47), { start: at(9, 18, 47), end: at(9, 20) })
     expect(c).toEqual([at(9, 18, 47), at(9, 19), at(9, 19, 15), at(9, 19, 30), at(9, 19, 45)])
   })
+  it('can run from noon into the next morning, for a night', () => {
+    for (const day of [at(9, 23), at(10, 0, 30)]) {
+      const c = startChoices(day, day, undefined, 12 * 60)
+      expect(c).toHaveLength(96)
+      expect(c[0]).toBe(at(9, 12))
+      expect(c).toContain(at(10, 0)) // past 11:45 PM
+      expect(c[95]).toBe(at(10, 11, 45))
+    }
+  })
 })
 
 describe('endChoices', () => {

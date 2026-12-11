@@ -8,7 +8,7 @@ import { Modal } from '../Modal'
 import { TimeRangeFields } from '../TimeRangeFields'
 import { nextHourRange } from '../timeOptions'
 import { draftToEngineBlock } from './calendar'
-import { ROUTINE_PRESETS, asNight, commonTimes, routineBlocks, setAllDays, routineFromBlocks, routineToBlocks, type DayTimes, type Routine } from './routine'
+import { ROUTINE_PRESETS, NIGHT_SPLIT, asNight, commonTimes, routineBlocks, setAllDays, routineFromBlocks, routineToBlocks, type DayTimes, type Routine } from './routine'
 
 type BlockFields = Omit<Block, 'id' | 'profile_id'>
 
@@ -254,6 +254,7 @@ function RoutineDialog({ userId, preset, blocks, events, onClose, onChanged }: {
   }
   const fallback = (d: number): DayTimes => remembered[d] ?? commonTimes(days) ?? preset.days.find((t) => t)!
   const shared = commonTimes(days)
+  const dayFrom = preset.nights ? NIGHT_SPLIT : 0
   const differ = shared !== null && days.some((t) => t && (t.start !== shared.start || t.end !== shared.end))
   const oddDays = WEEK_ORDER.filter((d) => days[d] && shared && (days[d]!.start !== shared.start || days[d]!.end !== shared.end)).map((d) => WEEKDAY_NAMES[d])
   const [openDiff] = useState(differ)
@@ -318,7 +319,7 @@ function RoutineDialog({ userId, preset, blocks, events, onClose, onChanged }: {
         {shared && (
           <fieldset className="routine-day">
             <legend>All days</legend>
-            <TimeRangeFields id="rt-all" value={shared} onChange={setAll} showDate={false} />
+            <TimeRangeFields id="rt-all" value={shared} onChange={setAll} showDate={false} dayFrom={dayFrom} />
             {differ && <p className="muted routine-note">{oddDays.join(', ')} {oddDays.length === 1 ? 'differs' : 'differ'}. Changing these times sets every day.</p>}
           </fieldset>
         )}
@@ -331,7 +332,7 @@ function RoutineDialog({ userId, preset, blocks, events, onClose, onChanged }: {
               return (
                 <fieldset key={d} className={`routine-day${odd ? ' routine-odd' : ''}`}>
                   <legend>{WEEKDAY_NAMES[d]}</legend>
-                  <TimeRangeFields id={`rt-${d}`} value={t} onChange={(v) => setDay(d, v)} showDate={false} />
+                  <TimeRangeFields id={`rt-${d}`} value={t} onChange={(v) => setDay(d, v)} showDate={false} dayFrom={dayFrom} />
                   {t.start >= MINUTES_PER_DAY && <p className="muted routine-note">Starts after midnight, early {WEEKDAY_NAMES[(d + 1) % 7]}.</p>}
                 </fieldset>
               )
