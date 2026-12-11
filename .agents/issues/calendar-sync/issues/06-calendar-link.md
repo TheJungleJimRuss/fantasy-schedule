@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Engine `renderCalendar(events, { timeZone, appUrl, now })` with stable UIDs, VTIMEZONE, escaping and 75-octet folding, refresh hint; Vitest cases including round-trip through `parseCalendar` if ticket 02 has landed (otherwise parse back with the same library)
 - [ ] Migration: Calendar links table (one per person, random token) with owner read; reset RPC replaces the token

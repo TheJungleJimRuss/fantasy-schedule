@@ -80,3 +80,19 @@ export interface LinkedCalendar {
   last_error: string | null
   created_at: string
 }
+
+/** One of the caller's own imported entries (titles are visible only to the owner). */
+export interface LinkedCalendarEntry {
+  id: string
+  linked_calendar_id: string
+  uid: string
+  title: string
+  starts_at: LocalDateTime
+  ends_at: LocalDateTime
+}
+
+/** An entry the caller marked "Ignore": it does not count as busy. */
+export interface IgnoredCalendarEntry {
+  linked_calendar_id: string
+  uid: string
+}

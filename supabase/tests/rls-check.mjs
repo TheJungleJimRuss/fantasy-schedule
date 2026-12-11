@@ -140,7 +140,35 @@ const calBusy = await B.c.rpc('shared_member_calendar_busy', { group_id: gid, ra
 check("groupmate B sees A's busy time from the calendar, times only", !calBusy.error && calBusy.data.length === 1 && calBusy.data[0].profile_id === A.id && Object.keys(calBusy.data[0]).sort().join() === 'ends_at,profile_id,starts_at', JSON.stringify(calBusy.data ?? calBusy.error))
 check('calendar busy respects the range', (await B.c.rpc('shared_member_calendar_busy', { group_id: gid, range_start: '2027-03-01T00:00:00', range_end: '2027-04-01T00:00:00' })).data.length === 0)
 check('non-member C gets no calendar busy time for the group', (await C.c.rpc('shared_member_calendar_busy', { group_id: gid, range_start: '2027-01-01T00:00:00', range_end: '2027-02-01T00:00:00' })).data.length === 0)
+// Ignored entries: owner-only; excluded from groupmates' busy time; pruned when the uid leaves the feed
+check('A can ignore own entry', !(await A.c.from('ignored_calendar_entries').insert({ profile_id: A.id, linked_calendar_id: lc.data.id, uid: 'e1' })).error)
+check('A can read own ignores', (await A.c.from('ignored_calendar_entries').select('uid').eq('profile_id', A.id)).data.length === 1)
+check("B cannot read A's ignores", (await B.c.from('ignored_calendar_entries').select('*').eq('profile_id', A.id)).data.length === 0)
+check("B cannot ignore an entry on A's calendar (as B or as A)",
+  !!(await B.c.from('ignored_calendar_entries').insert({ profile_id: B.id, linked_calendar_id: lc.data.id, uid: 'e2' })).error &&
+  !!(await B.c.from('ignored_calendar_entries').insert({ profile_id: A.id, linked_calendar_id: lc.data.id, uid: 'e2' })).error)
+check("B cannot delete A's ignores", ((await B.c.from('ignored_calendar_entries').delete().eq('linked_calendar_id', lc.data.id).select()).data ?? []).length === 0 && (await A.c.from('ignored_calendar_entries').select('uid').eq('profile_id', A.id)).data.length === 1)
+check("an ignored entry no longer counts in groupmates' busy time", (await B.c.rpc('shared_member_calendar_busy', { group_id: gid, range_start: '2027-01-01T00:00:00', range_end: '2027-02-01T00:00:00' })).data.length === 0)
+check('an ignore survives a sync while the entry exists', !(await admin.rpc('replace_linked_calendar_entries', {
+  p_calendar_id: lc.data.id,
+  p_entries: [{ uid: 'e1', title: 'SECRET APPOINTMENT', starts_at: '2027-01-08T10:00:00', ends_at: '2027-01-08T11:00:00' }],
+})).error && (await A.c.from('ignored_calendar_entries').select('uid').eq('profile_id', A.id)).data.length === 1)
+check('an ignore is pruned when its uid leaves the feed', !(await admin.rpc('replace_linked_calendar_entries', { p_calendar_id: lc.data.id, p_entries: [] })).error && (await A.c.from('ignored_calendar_entries').select('uid').eq('profile_id', A.id)).data.length === 0)
+check('A can un-ignore (delete own ignore)', !(await A.c.from('ignored_calendar_entries').insert({ profile_id: A.id, linked_calendar_id: lc.data.id, uid: 'e9' })).error && ((await A.c.from('ignored_calendar_entries').delete().eq('uid', 'e9').select()).data ?? []).length === 1)
 check('removing a linked calendar removes its entries', !(await A.c.from('linked_calendars').delete().eq('id', lc.data.id)).error && (await admin.from('linked_calendar_entries').select('id').eq('linked_calendar_id', lc.data.id)).data.length === 0)
+
+// Calendar link
+const link = await A.c.rpc('get_or_create_calendar_link')
+check('A gets a calendar link token', !link.error && typeof link.data === 'string' && link.data.length >= 32, link.error?.message)
+check('get-or-create returns the same token again', (await A.c.rpc('get_or_create_calendar_link')).data === link.data)
+check('A can read own calendar link row', (await A.c.from('calendar_links').select('token').eq('profile_id', A.id)).data?.[0]?.token === link.data)
+check("B cannot read A's calendar link token", (await B.c.from('calendar_links').select('token').eq('profile_id', A.id)).data.length === 0)
+check("B cannot read tokens by guessing the value either", (await B.c.from('calendar_links').select('token').eq('token', link.data)).data.length === 0)
+check('anon cannot read calendar links or call the RPCs', !!(await createClient(st.API_URL, st.ANON_KEY, opts).from('calendar_links').select('token')).error && !!(await createClient(st.API_URL, st.ANON_KEY, opts).rpc('get_or_create_calendar_link')).error)
+check('clients cannot write calendar links directly', !!(await B.c.from('calendar_links').insert({ profile_id: B.id, token: 'abcd' })).error && !!(await A.c.from('calendar_links').update({ token: 'abcd' }).eq('profile_id', A.id)).error)
+const relink = await A.c.rpc('reset_calendar_link')
+check('A resets the link: new token, old one is gone', !relink.error && relink.data !== link.data && (await admin.from('calendar_links').select('token').eq('token', link.data)).data.length === 0)
+check("B's reset does not touch A's token", !(await B.c.rpc('reset_calendar_link')).error && (await A.c.rpc('get_or_create_calendar_link')).data === relink.data)
 
 // Member removal / leaving / token reset
 check('B cannot remove A', ((await B.c.from('group_members').delete().eq('group_id', gid).eq('profile_id', A.id).select()).data ?? []).length === 0)

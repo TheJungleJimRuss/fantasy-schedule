@@ -453,6 +453,10 @@
   "functions": {
     "sync-calendars": {
       "verify_jwt": false
+    },
+    // Public by design: the secret is the token in the address.
+    "calendar-link": {
+      "verify_jwt": false
     }
   },
 

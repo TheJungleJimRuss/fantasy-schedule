@@ -487,3 +487,18 @@ html:has(.group-page) { scroll-padding-top: calc(var(--nav-space-top) + var(--gr
 .lc-hint { padding-left: var(--space-3); }
 .lc-hint li { margin-top: var(--space-1); }
 .lc-list .btn-small { min-height: 2.75rem; }
+
+/* === imported (Linked calendar) entries on My calendar === */
+:root { --imp-light: #dcf3f1; --imp-stripe: #a9dcd7; --imp-edge: #1b6b66; --imp-ink: #0b2f2c; }
+[data-theme="dark"] { --imp-light: #12302e; --imp-stripe: #1a4543; --imp-edge: #5fc4bc; --imp-ink: #d3f3ef; }
+.cal-key-imported { background: var(--imp-light); border-color: var(--imp-edge); }
+.cal-busy[data-kind="imported"] { font: inherit; font-size: 0.75rem; line-height: 1.15; text-align: left; cursor: pointer; color: var(--imp-ink); background: var(--imp-light); border: 2px solid var(--imp-edge); }
+.cal-busy[data-kind="imported"]:hover { background: var(--imp-stripe); }
+.cal-busy[data-kind="imported"]:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 1px; z-index: 3; }
+.cal-busy[data-kind="imported"][data-ignored="true"] { opacity: 0.8; background: var(--imp-light); border-style: dashed; text-decoration: line-through; }
+.cal-entry { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-3); }
+.cal-entry dt { font-weight: 600; }
+.cal-entry dd { margin: 0; overflow-wrap: anywhere; }
+.cl-card { padding: var(--space-3); background: var(--color-card); border: 1px solid var(--color-rule); border-radius: var(--radius); box-shadow: var(--shadow-card); }
+.cl-card .btn { min-height: 2.75rem; }
+.cal-legend-item { white-space: nowrap; }

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useAuth } from '../AuthContext'
 import { errText } from '../errors'
+import { CalendarLink } from './CalendarLink'
 import { LinkedCalendars } from './LinkedCalendars'
 import { timeZoneOptions } from './timeZones'
 
-/** Settings → Calendars. Time zone, then Linked calendars; the Calendar link joins later. */
+/** Settings → Calendars. Time zone, then Linked calendars, then the Calendar link. */
 export function CalendarsSection() {
   return (
     <section className="stack" aria-labelledby="calendars-heading">
@@ -12,6 +13,7 @@ export function CalendarsSection() {
       <h2 id="calendars-heading">Calendars</h2>
       <TimeZoneField />
       <LinkedCalendars />
+      <CalendarLink />
     </section>
   )
 }
