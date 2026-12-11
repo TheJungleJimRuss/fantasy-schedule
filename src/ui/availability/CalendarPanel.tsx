@@ -33,16 +33,29 @@ function useWide() {
 
 /** Greedy side-by-side lanes so overlapping busy items stay readable. */
 function lanes(items: { start: number; end: number }[]): { lane: number; count: number }[] {
-  const order = items.map((_, i) => i).sort((a, b) => items[a].start - items[b].start)
-  const ends: number[] = []
-  const lane = new Array<number>(items.length).fill(0)
+  const order = items.map((_, i) => i).sort((a, b) => items[a].start - items[b].start || items[a].end - items[b].end)
+  const out = items.map(() => ({ lane: 0, count: 1 }))
+  // Each cluster is a run of items that chain-overlap; lane count is per cluster,
+  // so a lone item later in the day isn't squeezed by a busy morning.
+  let cluster: number[] = []
+  let ends: number[] = []
+  let clusterEnd = -Infinity
+  const flush = () => {
+    for (const i of cluster) out[i].count = Math.max(1, ends.length)
+    cluster = []
+    ends = []
+  }
   for (const i of order) {
+    if (items[i].start >= clusterEnd) flush()
     let l = ends.findIndex((e) => e <= items[i].start)
     if (l === -1) l = ends.length
     ends[l] = items[i].end
-    lane[i] = l
+    out[i].lane = l
+    cluster.push(i)
+    clusterEnd = cluster.length === 1 ? items[i].end : Math.max(clusterEnd, items[i].end)
   }
-  return items.map((_, i) => ({ lane: lane[i], count: Math.max(1, ends.length) }))
+  flush()
+  return out
 }
 
 export function CalendarPanel({ addons, blocks, events, groupNames, imported, onSetIgnored }: Props) {
