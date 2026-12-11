@@ -75,6 +75,22 @@
   --hm-ramp: 33; /* lower top so light ink stays ≥ 4.5:1 */
   color-scheme: dark;
 }
+/* Gradient lines (h2 rule, divider mark, current nav and section tab bars) drift slowly sideways.
+   The gradient is redefined on each line so it picks up that element's --blend-shift; it repeats
+   every 200% (red, magenta, purple, magenta, red), so the loop has no seam. */
+@property --blend-shift { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@keyframes blend-drift { to { --blend-shift: 200%; } }
+h2, .divider, .app-nav-link[aria-current]::before, .group-nav-link[aria-current="page"]::after {
+  --gradient-blend: linear-gradient(90deg,
+    var(--color-highlight) calc(var(--blend-shift) - 200%), var(--color-berry) calc(var(--blend-shift) - 150%),
+    var(--color-accent) calc(var(--blend-shift) - 100%), var(--color-berry) calc(var(--blend-shift) - 50%),
+    var(--color-highlight) var(--blend-shift), var(--color-berry) calc(var(--blend-shift) + 50%),
+    var(--color-accent) calc(var(--blend-shift) + 100%));
+  animation: blend-drift 16s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  h2, .divider, .app-nav-link[aria-current]::before, .group-nav-link[aria-current="page"]::after { animation: none; --blend-shift: 100%; }
+}
 @media (min-width: 48rem) {
   :root {
     --nav-space-bottom: 0px;
