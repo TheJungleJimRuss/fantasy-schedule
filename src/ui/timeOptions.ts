@@ -46,13 +46,20 @@ export const endChoicesOnDay = (start: number, current: number, day: number, bou
 /** True when an end lands on a later calendar day than the start (an end at exactly midnight counts as the start's day). */
 export const endsLaterDay = (start: number, end: number): boolean => dayStartOf(end - 1) > dayStartOf(start)
 
-/** Moves a range to a new start, keeping its length where the bounds allow. */
-export function moveStart(range: Bounds, newStart: number, bounds?: Bounds): Bounds {
-  const length = Math.max(range.end - range.start, TIME_STEP)
-  let end = newStart + length
-  if (bounds && end > bounds.end) end = Math.max(bounds.end, newStart + 1)
-  return { start: newStart, end }
+/**
+ * Moves a range to a new start, leaving the end's clock time alone. A single-day range ends the first time that clock time
+ * comes round after the start (unless that passes the bounds); with `laterDay` the end keeps its date too.
+ */
+export function moveStart(range: Bounds, newStart: number, laterDay = false, bounds?: Bounds): Bounds {
+  const wait = (((range.end - newStart) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
+  const end = newStart + wait
+  return { start: newStart, end: laterDay || (bounds && end > bounds.end) ? range.end : end }
 }
+
+export const isPm = (v: number): boolean => v - dayStartOf(v) >= MINUTES_PER_DAY / 2
+
+/** The choices in the morning or the afternoon, in their original order. */
+export const halfOf = (choices: number[], pm: boolean): number[] => choices.filter((v) => isPm(v) === pm)
 
 /** The next whole hour after `now`, as a one-hour range: a starting point for a new range. */
 export function nextHourRange(now: number): Bounds {

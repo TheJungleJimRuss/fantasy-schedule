@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MINUTES_PER_DAY, toLocalMinutes } from '../engine'
 import { formatDuration as formatLength } from './format'
-import { endChoices, endChoicesOnDay, endsLaterDay, firstAfter, foldTime, moveStart, nearest, nextHourRange, parseTimeOfDay, startChoices } from './timeOptions'
+import { endChoices, endChoicesOnDay, endsLaterDay, firstAfter, foldTime, halfOf, isPm, moveStart, nearest, nextHourRange, parseTimeOfDay, startChoices } from './timeOptions'
 
 const at = (day: number, h: number, m = 0) => toLocalMinutes(`2026-12-${String(day).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`)
 
@@ -55,11 +55,25 @@ describe('endChoices', () => {
 })
 
 describe('moveStart', () => {
-  it('keeps the length', () => {
-    expect(moveStart({ start: at(9, 19), end: at(9, 21) }, at(9, 20))).toEqual({ start: at(9, 20), end: at(9, 22) })
+  const evening = { start: at(9, 19), end: at(9, 21) }
+  it('leaves the end where it is', () => {
+    expect(moveStart(evening, at(9, 20))).toEqual({ start: at(9, 20), end: at(9, 21) })
+    expect(moveStart(evening, at(9, 8))).toEqual({ start: at(9, 8), end: at(9, 21) })
   })
-  it('clamps the end to the bounds', () => {
-    expect(moveStart({ start: at(9, 19), end: at(9, 21) }, at(9, 20), { start: at(9, 18), end: at(9, 21) })).toEqual({ start: at(9, 20), end: at(9, 21) })
+  it('keeps the end clock time when the start passes it, running into the next day', () => {
+    expect(moveStart(evening, at(9, 22))).toEqual({ start: at(9, 22), end: at(10, 21) })
+  })
+  it('keeps the end clock time when an overnight start moves before midnight ends', () => {
+    expect(moveStart({ start: at(9, 23), end: at(10, 7) }, at(9, 6))).toEqual({ start: at(9, 6), end: at(9, 7) })
+  })
+  it('does not turn a start equal to the end into a full day', () => {
+    expect(moveStart(evening, at(9, 21))).toEqual({ start: at(9, 21), end: at(9, 21) })
+  })
+  it('never moves the end past the bounds', () => {
+    expect(moveStart(evening, at(9, 22), false, { start: at(9, 18), end: at(9, 23) })).toEqual({ start: at(9, 22), end: at(9, 21) })
+  })
+  it('keeps the end date of a range that ends on a later day', () => {
+    expect(moveStart({ start: at(9, 19), end: at(11, 21) }, at(9, 8), true)).toEqual({ start: at(9, 8), end: at(11, 21) })
   })
 })
 
@@ -107,5 +121,19 @@ describe('parseTimeOfDay', () => {
   it('folds labels and typing alike', () => {
     expect(foldTime('7:15 PM')).toBe('715p')
     expect(foldTime('715pm')).toBe('715p')
+  })
+})
+
+describe('AM/PM halves', () => {
+  it('knows which half a time is in', () => {
+    expect(isPm(at(9, 11, 59))).toBe(false)
+    expect(isPm(at(9, 12))).toBe(true)
+    expect(isPm(at(10, 0))).toBe(false)
+  })
+  it('keeps one half of the choices, in order', () => {
+    const c = startChoices(at(9, 0), at(9, 19))
+    expect(halfOf(c, true)).toHaveLength(48)
+    expect(halfOf(c, true)[0]).toBe(at(9, 12))
+    expect(halfOf(c, false)[47]).toBe(at(9, 11, 45))
   })
 })

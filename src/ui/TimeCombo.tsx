@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { formatClock } from './format'
-import { foldTime } from './timeOptions'
+import { foldTime, halfOf, isPm } from './timeOptions'
 
 interface Props {
   id: string
@@ -18,7 +18,8 @@ interface Props {
 
 /**
  * A time box you can type an exact time into ("7:23p", "1923") or pick from a list of quick times.
- * Typing filters the list, and the typed time itself is offered first. Follows the ARIA combobox pattern.
+ * The list shows the morning or the afternoon, chosen with the AM/PM buttons above it.
+ * Typing filters the whole day, and the typed time itself is offered first. Follows the ARIA combobox pattern.
  */
 export function TimeCombo({ id, label, value, choices, optionLabel = formatClock, parse, onChange }: Props) {
   const listId = useId()
@@ -27,12 +28,13 @@ export function TimeCombo({ id, label, value, choices, optionLabel = formatClock
   const [typed, setTyped] = useState(false) // the text was edited since the list opened
   const [active, setActive] = useState(0)
   const [invalid, setInvalid] = useState(false)
+  const [pm, setPm] = useState(false) // the half of the day the list shows
   const listRef = useRef<HTMLUListElement>(null)
 
   useEffect(() => setText(formatClock(value)), [value])
 
   const exact = typed ? parse(text) : null
-  const matches = typed ? choices.filter((v) => foldTime(formatClock(v)).startsWith(foldTime(text))) : choices
+  const matches = typed ? choices.filter((v) => foldTime(formatClock(v)).startsWith(foldTime(text))) : halfOf(choices, pm)
   const items = exact !== null ? [exact, ...matches.filter((v) => v !== exact)] : matches
 
   // Keep the active option in view.
@@ -42,8 +44,19 @@ export function TimeCombo({ id, label, value, choices, optionLabel = formatClock
 
   function show() {
     setTyped(false)
-    setActive(Math.max(0, choices.indexOf(value)))
+    setPm(isPm(value))
+    setActive(Math.max(0, halfOf(choices, isPm(value)).indexOf(value)))
     setOpen(true)
+  }
+
+  /** Switches the list to the other half, staying at the same clock time where it can. */
+  function showHalf(next: boolean) {
+    const clock = (v: number) => v % (12 * 60)
+    const at = items[active] ?? value
+    const list = halfOf(choices, next)
+    setPm(next)
+    setTyped(false)
+    setActive(Math.max(0, list.findIndex((v) => clock(v) >= clock(at))))
   }
 
   function commit(v: number) {
@@ -70,7 +83,12 @@ export function TimeCombo({ id, label, value, choices, optionLabel = formatClock
       e.preventDefault()
       if (!open) return show()
       const step = e.key === 'ArrowDown' ? 1 : -1
-      setActive((a) => Math.min(Math.max(a + step, 0), items.length - 1))
+      const next = active + step
+      // Arrowing past the end of a half carries on into the other one.
+      if (!typed && (next < 0 || next >= items.length) && halfOf(choices, !pm).length > 0) {
+        setPm(!pm)
+        setActive(step > 0 ? 0 : halfOf(choices, !pm).length - 1)
+      } else setActive(Math.min(Math.max(next, 0), items.length - 1))
     } else if (e.key === 'Enter') {
       e.preventDefault()
       if (open && items[active] !== undefined) commit(items[active])
@@ -120,24 +138,43 @@ export function TimeCombo({ id, label, value, choices, optionLabel = formatClock
             <path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
           </svg>
         </button>
-        {open && items.length > 0 && (
-          <ul id={listId} role="listbox" aria-label={`${label} times`} className="combo-list" ref={listRef}>
-            {items.map((v, i) => (
-              <li
-                key={v}
-                id={`${listId}-${i}`}
-                data-index={i}
-                role="option"
-                aria-selected={i === active}
-                className={v === value ? 'combo-current' : undefined}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => commit(v)}
-                onMouseMove={() => setActive(i)}
-              >
-                {optionLabel(v)}
-              </li>
-            ))}
-          </ul>
+        {open && (items.length > 0 || !typed) && (
+          <div className="combo-pop">
+            {!typed && (
+              <div className="combo-halves" role="group" aria-label="AM or PM">
+                {[false, true].map((half) => (
+                  <button
+                    key={String(half)}
+                    type="button"
+                    tabIndex={-1}
+                    aria-pressed={pm === half}
+                    disabled={halfOf(choices, half).length === 0}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => showHalf(half)}
+                  >
+                    {half ? 'PM' : 'AM'}
+                  </button>
+                ))}
+              </div>
+            )}
+            <ul id={listId} role="listbox" aria-label={`${label} times`} className="combo-list" ref={listRef}>
+              {items.map((v, i) => (
+                <li
+                  key={v}
+                  id={`${listId}-${i}`}
+                  data-index={i}
+                  role="option"
+                  aria-selected={i === active}
+                  className={v === value ? 'combo-current' : undefined}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => commit(v)}
+                  onMouseMove={() => setActive(i)}
+                >
+                  {optionLabel(v)}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
       {invalid && (
