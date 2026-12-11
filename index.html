@@ -3,9 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#faf6ee" />
+    <meta name="theme-color" content="#f7f3fa" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <title>Fantasy Schedule</title>
+    <script>
+      /* Set the colour scheme before first paint (same logic as src/ui/theme.ts). */
+      (function () {
+        var p = null
+        try { p = localStorage.getItem('fs.theme') } catch (e) {}
+        var dark = p === 'dark' || (p !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a1520')
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

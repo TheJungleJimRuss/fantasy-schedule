@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { accountLabel, changeUsername, signOut } from '../data'
 import { useAuth } from '../ui/AuthContext'
 import { errText } from '../ui/errors'
+import { readThemePref, setThemePref, THEME_PREFS, type ThemePref } from '../ui/theme'
+
+const THEME_LABELS: Record<ThemePref, string> = { system: 'System', light: 'Light', dark: 'Dark' }
 
 export function Settings() {
   const { session, profile, saveDisplayName } = useAuth()
@@ -14,6 +17,7 @@ export function Settings() {
     return label.includes('@') ? '' : label
   })
   const [userBusy, setUserBusy] = useState(false)
+  const [themePref, setThemePrefState] = useState<ThemePref>(readThemePref)
   const [userMessage, setUserMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
 
   async function onUsernameSubmit(e: FormEvent) {
@@ -104,6 +108,25 @@ export function Settings() {
           </p>
         )}
       </form>
+      <fieldset className="choice-row">
+        <legend>Appearance</legend>
+        {THEME_PREFS.map((pref) => (
+          <label key={pref} className="choice">
+            <input
+              type="radio"
+              name="theme"
+              value={pref}
+              checked={themePref === pref}
+              onChange={() => {
+                setThemePrefState(pref)
+                setThemePref(pref)
+              }}
+            />
+            {THEME_LABELS[pref]}
+          </label>
+        ))}
+      </fieldset>
+      <p className="muted">System follows your device's light or dark setting.</p>
       <hr className="divider" />
       <button type="button" className="btn btn-secondary" onClick={() => void signOut()}>
         Sign out
