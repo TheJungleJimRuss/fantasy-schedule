@@ -309,7 +309,8 @@ section + section { margin-top: var(--space-4); }
 .cal-head, .cal-head-spacer { height: 2.25rem; }
 .cal-head h3 { font-size: 1.05rem; margin: 0; }
 .cal-today { font-weight: 600; font-size: 0.85rem; color: var(--color-highlight); }
-.cal-free { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--color-accent) 80%, var(--color-card)); pointer-events: none; }
+.cal-free { position: absolute; left: 0; right: 0; z-index: 1; background: var(--color-accent); pointer-events: none; }
+.cal-busy { z-index: 2; }
 .cal-busy { position: absolute; overflow: hidden; box-sizing: border-box; padding: 0.1rem 0.25rem; font-size: 0.75rem; line-height: 1.15; --blk-light: #fff1cf; --blk-stripe: #f1d48a; --blk-edge: #8a5a00; --blk-ink: #3d2800; color: var(--blk-ink); background: repeating-linear-gradient(45deg, var(--blk-light), var(--blk-light) 6px, var(--blk-stripe) 6px, var(--blk-stripe) 8px); border: 1px solid var(--blk-edge); border-radius: 0.3rem; overflow-wrap: anywhere; }
 .cal-busy[data-kind="event"] { background: var(--blk-light); border-width: 2px; font-weight: 600; }
 .cal-busy small { display: block; font-weight: 400; }
